@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="en" class="replay">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>Drive Replay</title>
+  <link rel="icon" href="/static/boostbook-icon.svg" type="image/svg+xml">
+  <link rel="preload" href="/static/vendor/fonts/inter.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/static/vendor/fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/static/style.css">
+  <link rel="stylesheet" href="/static/vendor/maplibre-gl.css">
+  <link rel="stylesheet" href="/static/replay.css">
+  <script type="importmap">{ "imports": { "three": "/static/vendor/three.module.min.js" } }</script>
+  <script src="/static/vendor/maplibre-gl.js"></script>
+</head>
+<body class="replay">
+  <!-- Icons, drawn once and used by reference. -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5.5v13a1 1 0 0 0 1.53.85l10.2-6.5a1 1 0 0 0 0-1.7L9.53 4.65A1 1 0 0 0 8 5.5Z" fill="currentColor"/></symbol>
+    <symbol id="i-pause" viewBox="0 0 24 24"><rect x="6.5" y="5" width="4" height="14" rx="1.2" fill="currentColor"/><rect x="13.5" y="5" width="4" height="14" rx="1.2" fill="currentColor"/></symbol>
+    <symbol id="i-back" viewBox="0 0 24 24"><path d="M11 7 6 12l5 5M18 7l-5 5 5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-fwd" viewBox="0 0 24 24"><path d="m13 7 5 5-5 5M6 7l5 5-5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-open" viewBox="0 0 24 24"><path d="M4 7.5A1.5 1.5 0 0 1 5.5 6h4l2 2h7A1.5 1.5 0 0 1 20 9.5v8a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 17.5v-10Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4.5v10m0 0-4-4m4 4 4-4M5 19.5h14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 7h9m4 0h3M4 17h3m4 0h9M15 4.5v5M9 14.5v5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+    <symbol id="i-fold" viewBox="0 0 24 24"><path d="m7 14.5 5-5 5 5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-gauge" viewBox="0 0 24 24"><path d="M4.5 16.5a8 8 0 1 1 15 0M12 13.5l3.5-4.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="12" cy="14" r="1.6" fill="currentColor"/></symbol>
+    <symbol id="i-flag" viewBox="0 0 24 24"><path d="M6 20V4.5m0 0h10.5l-2 3.5 2 3.5H6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  </svg>
+
+  <header class="replay-bar">
+    <a class="brand" href="/replay" aria-label="Drive Replay">
+      <img src="/static/boostbook-icon.svg" alt="" width="30" height="30">
+      <span class="brand-text">
+        <h1>Drive Replay</h1>
+        <span class="sub" id="drive-name">Drives from Boostbook's Logger, on a 3D map</span>
+      </span>
+    </a>
+    <nav class="pages" aria-label="Pages">
+      <a href="/">Service history</a>
+      <a href="/replay" aria-current="page">Drive replay</a>
+      <a href="/overlay">Video overlay</a>
+    </nav>
+    <div class="actions">
+      <button id="sample" class="ghost">Sample drive</button>
+      <span class="divider" aria-hidden="true"></span>
+      <button id="export-kml" class="ghost" disabled title="A KML file for Google Earth: the path, and the car's track with its heading, pitch, roll and values to play back with Earth's time slider"><svg class="ico"><use href="#i-download"/></svg>Google Earth</button>
+      <button id="export-csv" class="ghost" disabled title="Ten rows a second: time, position, attitude and every value"><svg class="ico"><use href="#i-download"/></svg>CSV</button>
+      <button id="export-bblog" class="ghost" disabled title="The drive log itself (.bblog.gz): a logger's .BLR session turned into the log Boostbook's Logger tab and this page open"><svg class="ico"><use href="#i-download"/></svg>.bblog</button>
+      <label class="file-btn primary"><svg class="ico"><use href="#i-open"/></svg>Open drive…<input id="open" type="file" accept=".bblog,.gz,.blr,.BLR,application/gzip" hidden></label>
+    </div>
+  </header>
+
+  <section id="empty" class="empty">
+    <div class="drop" id="drop">
+      <img class="hero-icon" src="/static/boostbook-icon.svg" alt="" width="76" height="76">
+      <p class="eyebrow">Drive replay</p>
+      <h2>Watch a drive again</h2>
+      <p class="lead">Record a drive with Boostbook on the iPhone and share it to this computer, or copy a session off the logger's USB drive. Then drop the <code>.bblog.gz</code> or <code>.BLR</code> file here.</p>
+      <div class="row center">
+        <label class="file-btn primary large"><svg class="ico"><use href="#i-open"/></svg>Open drive…<input id="open2" type="file" accept=".bblog,.gz,.blr,.BLR,application/gzip" hidden></label>
+        <button id="sample2" class="ghost large"><svg class="ico"><use href="#i-play"/></svg>Try the sample drive</button>
+      </div>
+      <ul class="features">
+        <li><strong>3D terrain</strong><span>The car on the map, turning, pitching and rolling as it did</span></li>
+        <li><strong>X-ray</strong><span>Its wheels and xDrive at work, close up</span></li>
+        <li><strong>Laps and charts</strong><span>Lap times, every value, a g-g circle</span></li>
+        <li><strong>Export</strong><span>Google Earth (.kml) or a spreadsheet (.csv)</span></li>
+      </ul>
+      <p class="muted small">The sample is the app's simulator: an X1 xDrive18d around Mount Panorama, Bathurst, from a standing start. <strong>Your file never leaves this browser:</strong> it's read here, and nothing is uploaded. The map's imagery and terrain come from the NSW, Queensland and Tasmanian governments' aerial photos, Esri, OpenTopoMap, OpenStreetMap and AWS's open terrain tiles. Boostbook isn't affiliated with or endorsed by BMW.</p>
+      <p id="load-busy" class="muted" role="status" hidden>Opening the drive…</p>
+      <p id="load-error" class="err" hidden></p>
+    </div>
+  </section>
+
+  <main id="player" class="player" hidden>
+    <section class="stage">
+      <div id="map" class="map"></div>
+      <!-- Tap it, or its button: the whole readout, the speed only, or just the button to bring it back. -->
+      <div class="hud glass" id="hud" data-size="full" aria-live="off">
+        <div class="hud-speed"><span id="hud-speed">0</span><small><span id="hud-speed-unit">km/h</span> <em id="hud-speed-from" hidden></em></small></div>
+        <!-- The values this drive has: filled by replay.js. -->
+        <div class="hud-grid" id="hud-grid"></div>
+        <div class="hud-lap" id="hud-lap" hidden>
+          <span id="hud-lap-n">Lap</span><strong id="hud-lap-time">0:00.0</strong>
+          <span id="hud-delta" class="delta"></span>
+        </div>
+        <button class="hud-size" id="hud-size" aria-label="Show the speed only"><svg class="ico fold" aria-hidden="true"><use href="#i-fold"/></svg><svg class="ico show" aria-hidden="true"><use href="#i-gauge"/></svg></button>
+      </div>
+      <div class="map-tools glass" id="map-tools">
+        <div class="seg" role="group" aria-label="Camera">
+          <button data-mode="chase" class="on" title="Behind the car (C)">Chase</button>
+          <button data-mode="top" title="Above the car, north up (T)">Above</button>
+          <button data-mode="free" title="Leave the camera where you put it (F)">Free</button>
+          <button data-mode="fit" title="The whole drive (W)">Whole drive</button>
+        </div>
+        <!-- On a phone, the map's settings fold away behind this. -->
+        <button id="map-more" class="more" aria-expanded="false" aria-controls="map-tools" aria-label="Map settings" title="Map, colour and terrain"><svg class="ico"><use href="#i-sliders"/></svg></button>
+        <label><span>Map</span> <select id="basemap"></select></label>
+        <label><span>Colour</span> <select id="colour-by"></select></label>
+        <label id="tracks-pick" hidden title="A logger session's own tracks, over the drive's: the logger's (cyan) and the iPhone's (white, dashed)"><span>Tracks</span> <select id="tracks"><option value="drive">The drive's</option><option value="both">+ logger and iPhone</option></select></label>
+        <label id="motion-pick" hidden title="Whose motion turns the car and the instruments: the logger's accelerometer or the iPhone's"><span>Motion</span> <select id="motion-src"><option value="logger">Logger</option><option value="phone">iPhone</option></select></label>
+        <label title="Exaggerate the terrain's height"><span>Terrain</span> <input id="exaggeration" type="range" min="1" max="3" step="0.25" value="1"><output id="exaggeration-value">1×</output></label>
+      </div>
+    </section>
+
+    <aside class="side">
+      <div class="splitter split-side" id="split-side" role="separator" aria-orientation="vertical" aria-label="Resize the map and the side panel" title="Drag to resize; double-click for the usual size"></div>
+      <div class="car-panel">
+        <div id="car-view" class="car-view"></div>
+        <div class="car-pick" id="car-pick">
+          <button id="car-pick-btn" class="car-pick-btn" aria-haspopup="listbox" aria-expanded="false" aria-controls="car-list" title="The car to draw">
+            <img alt="" width="48" height="24"><span></span><span class="caret" aria-hidden="true">▾</span>
+          </button>
+          <ul id="car-list" class="car-list" role="listbox" aria-label="Car" tabindex="-1" hidden></ul>
+        </div>
+        <label class="xray"><input type="checkbox" id="xray" checked> X-ray</label>
+        <div class="car-caption muted small" id="car-caption"></div>
+        <div class="car-credit muted" id="car-credit" hidden></div>
+        <div class="splitter split-car" id="split-car" role="separator" aria-orientation="horizontal" aria-label="Resize the car view" title="Drag to resize; double-click for the usual size"></div>
+      </div>
+      <div class="instruments">
+        <canvas id="incline" aria-label="Pitch and roll"></canvas>
+        <canvas id="gg" aria-label="g-g circle"></canvas>
+      </div>
+      <!-- Chart and Car are tabs only in the touch layout (body.compact), where the chart moves
+           in here and the car's close-up shows when its tab is chosen. -->
+      <div class="tabs" role="tablist">
+        <button role="tab" data-tab="chart" aria-selected="false" class="compact-only">Chart</button>
+        <button role="tab" data-tab="car" aria-selected="false" class="compact-only">Car</button>
+        <button role="tab" data-tab="values" aria-selected="true">Values</button>
+        <button role="tab" data-tab="laps" aria-selected="false">Laps</button>
+        <button role="tab" data-tab="info" aria-selected="false">Drive</button>
+      </div>
+      <div class="tab-body" id="tab-chart" hidden><div class="chart-head"></div></div>
+      <div class="tab-body" id="tab-values"><table class="values" id="values"></table></div>
+      <div class="tab-body" id="tab-laps" hidden>
+        <div class="row">
+          <button id="set-line" class="ghost small" title="Laps start and finish where the car is now"><svg class="ico"><use href="#i-flag"/></svg>Start/finish here</button>
+          <button id="auto-line" class="ghost small">Find it</button>
+          <button id="no-line" class="ghost small">No laps</button>
+        </div>
+        <p class="muted small" id="laps-note"></p>
+        <table class="laps" id="laps"></table>
+      </div>
+      <div class="tab-body" id="tab-info" hidden><dl class="drive-info" id="info"></dl></div>
+    </aside>
+
+    <section class="transport">
+      <div class="splitter split-chart" id="split-chart" role="separator" aria-orientation="horizontal" aria-label="Resize the map and the chart" title="Drag to resize; double-click for the usual size"></div>
+      <div class="controls">
+        <div class="buttons">
+          <button id="back" class="round" title="Back 5 s (←)" aria-label="Back 5 seconds"><svg class="ico"><use href="#i-back"/></svg></button>
+          <button id="play" class="round play" title="Play or pause (space)" aria-label="Play"><svg class="ico"><use href="#i-play"/></svg></button>
+          <button id="fwd" class="round" title="On 5 s (→)" aria-label="On 5 seconds"><svg class="ico"><use href="#i-fwd"/></svg></button>
+        </div>
+        <span class="clock"><strong id="clock">0:00.0</strong><span class="of">/ <span id="duration">0:00</span></span></span>
+        <label title="Keys 1-5: 1×, 2×, 4×, 8×, 16×; [ and ] step"><span>Speed</span> <select id="rate">
+          <option value="0.25">¼×</option><option value="0.5">½×</option><option value="1" selected>1×</option>
+          <option value="2">2×</option><option value="4">4×</option><option value="8">8×</option><option value="16">16×</option>
+        </select></label>
+        <span class="spacer"></span>
+        <label><span>Chart</span> <select id="window">
+          <option value="30">30 s</option><option value="60" selected>1 min</option><option value="180">3 min</option><option value="0">Whole drive</option>
+        </select></label>
+      </div>
+      <canvas id="timeline" class="timeline" aria-label="Timeline: click to jump"></canvas>
+      <div class="chips" id="chips"></div>
+      <canvas id="chart" class="chart" aria-label="Chart of the chosen values: click to jump"></canvas>
+    </section>
+  </main>
+
+  <!-- The values to chart: every one the drive has, in its groups, at most chartpick.js MAX_LINES. -->
+  <dialog id="picker" class="picker" aria-labelledby="picker-title">
+    <form method="dialog" class="picker-head">
+      <h2 id="picker-title">Values to chart</h2>
+      <span class="picker-count" id="picker-count"></span>
+      <button value="done" class="primary small" id="picker-done">Done</button>
+    </form>
+    <div class="picker-tools">
+      <input type="search" id="picker-search" placeholder="Find a value" aria-label="Find a value" autocomplete="off" hidden>
+      <button id="picker-none" class="ghost small" title="Take every line off the chart">None</button>
+      <button id="picker-usual" class="ghost small" title="The usual values for a drive">Usual</button>
+    </div>
+    <p class="picker-note" id="picker-note" role="status"></p>
+    <div class="picker-list" id="picker-list"></div>
+  </dialog>
+
+  <script type="module" src="/static/replay/replay.js"></script>
+</body>
+</html>
