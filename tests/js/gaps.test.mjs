@@ -90,8 +90,8 @@ test("the line never joins across the engine stopping, nor a joined drive's stop
   assert.deepEqual(gapLimits([0, 1, 2, 3], [{ t: 1.5, until: 1.5 }]), gapLimits([0, 1, 2, 3]));
 });
 
-test("an X1's logger drive: the DME's values in turn through F303 are unbroken", { skip: without("../fixtures/logger-drive-x1-f303.bblog.gz") }, () => {
-  const d = processLog(parseLog(fixture("../fixtures/logger-drive-x1-f303.bblog.gz")));
+test("an X1's logger drive: the DME's values in turn through F303 are unbroken", { skip: without("../fixtures/private-b2b30447.bblog.gz") }, () => {
+  const d = processLog(parseLog(fixture("../fixtures/private-b2b30447.bblog.gz")));
   // 's rule broke Boost 9 times here.
   for (const name of ["Boost", "Torque", "Oil temp", "Oil pressure", "Turbine in", "Exhaust", "Lambda", "Rail pressure", "Gear", "RPM", "Coolant"]) {
     assert.ok(d.byName[name], name);
@@ -113,8 +113,8 @@ test("the map's scale bar from the zoom and latitude, without measuring the scre
 
 // an X1 logger drive (a private fixture, trimmed): the engine started at
 // 17.166 s and stopped at 1161.566 s; its wheels have no values from 848 s to 1194 s.
-test("Engine started / stopped marked, engine off shaded, the wheels' gap left blank", { skip: without("../../ios-app/tools/tests/fixtures/drive-x1-gaps.bblog.gz") }, () => {
-  const d = processLog(parseLog(fixture("../../ios-app/tools/tests/fixtures/drive-x1-gaps.bblog.gz")));
+test("Engine started / stopped marked, engine off shaded, the wheels' gap left blank", { skip: without("../../ios-app/tools/tests/fixtures/private-2bc41b39.bblog.gz") }, () => {
+  const d = processLog(parseLog(fixture("../../ios-app/tools/tests/fixtures/private-2bc41b39.bblog.gz")));
   assert.deepEqual(d.engine.markers.map((m) => [m.label, m.t]), [["Engine started", 17.166], ["Engine stopped", 1161.566]]);
   assert.equal(d.engine.off.length, 2);
   assert.deepEqual(d.engine.off[0], { t: 0, until: 17.166 });

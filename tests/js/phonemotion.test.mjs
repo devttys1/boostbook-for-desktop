@@ -9,7 +9,7 @@ import assert from "node:assert/strict";
 import { missing, fixtureText } from "./fixtures.mjs";
 import { parseLog, processLog, sourceTracks } from "../../bmw_service_manager/static/replay/drivelog.js";
 
-const FIXTURE = new URL("../fixtures/logger-drive-x1-a.bblog.gz", import.meta.url);
+const FIXTURE = new URL("../fixtures/private-77af3346.bblog.gz", import.meta.url);
 const skip = missing(FIXTURE);
 const x1 = fixtureText(FIXTURE);
 const base = skip ? null : processLog(parseLog(x1));

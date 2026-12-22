@@ -1,5 +1,5 @@
 // what the units send with the engine off (oil temp 0 °C, fuel 0 %, oil pressure below 0) isn't a reading, in
-// Drive Replay too. An F20 drive in two legs (a private fixture, ios-app/tools/tests/fixtures/drive-f20-two-legs.bblog.gz: the
+// Drive Replay too. An F20 drive in two legs (a private fixture: the
 // saved drive's header with the car renamed and no VIN, its notes and every car reading; no GPS or motion).
 // node --test tests/js/*.test.mjs
 import { test } from "node:test";
@@ -7,7 +7,7 @@ import assert from "node:assert/strict";
 import { missing, fixtureText } from "./fixtures.mjs";
 import { parseLog, engineOffNoValue } from "../../bmw_service_manager/static/replay/drivelog.js";
 
-const FIXTURE = new URL("../../ios-app/tools/tests/fixtures/drive-f20-two-legs.bblog.gz", import.meta.url);
+const FIXTURE = new URL("../../ios-app/tools/tests/fixtures/private-5641ec5e.bblog.gz", import.meta.url);
 const skip = missing(FIXTURE);
 const text = fixtureText(FIXTURE);
 const raw = skip ? null : parseLog(text);

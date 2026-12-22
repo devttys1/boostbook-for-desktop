@@ -90,6 +90,6 @@ def test_stampbook_fixture_matches():
     """The fixture Stampbook's tests decode must be what this code makes today."""
     if not FIXTURES.exists():
         pytest.skip("Stampbook's sources aren't here")
-    for name in ["transfer-a.json", "transfer-b.json"]:
+    for name in ["private-fe61d6b5.json", "private-1ee45798.json"]:
         expected = json.loads((FIXTURES / name).read_text())
         assert transfer.to_parts([ServiceRecord.from_dict(r) for r in expected["records"]], expected["vin"]) == expected["parts"]

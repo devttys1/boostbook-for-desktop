@@ -6,10 +6,10 @@ import assert from "node:assert/strict";
 import { missing, fixtureText } from "./fixtures.mjs";
 import { parseLog, processLog, drivetrain, chassisCode } from "../../bmw_service_manager/static/replay/drivelog.js";
 
-const TESTER = new URL("../fixtures/drive-f20-a.bblog.gz", import.meta.url);
+const TESTER = new URL("../fixtures/private-80d2bd26.bblog.gz", import.meta.url);
 const dt = (car, axles = []) => drivetrain(car, Object.fromEntries(axles.map((n) => [n, { name: n }])));
 
-test("an F20 drive (tests/fixtures/drive-f20-a.bblog.gz) is rear-drive with no xDrive", { skip: missing(TESTER) }, () => {
+test("an F20 drive (a private fixture) is rear-drive with no xDrive", { skip: missing(TESTER) }, () => {
   const text = fixtureText(TESTER);
   const drive = processLog(parseLog(text));
   const car = drive.header.car;

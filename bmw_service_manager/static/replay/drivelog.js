@@ -42,7 +42,9 @@ const scale = (a, k) => [a[0] * k, a[1] * k, a[2] * k];
 const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 const norm = (a) => { const l = Math.hypot(a[0], a[1], a[2]); return l > 1e-9 ? scale(a, 1 / l) : a; };
 const reject = (a, n) => sub(a, scale(n, dot(a, n)));
-export const wrap180 = (d) => ((d + 540) % 360) - 180;
+// any angle, however far round: the heading's passes add up turns, and JavaScript's % keeps the sign, so past
+// −540° (three laps of a clockwise circuit) the old ((d + 540) % 360) − 180 came out 180° off: the car drove backwards.
+export const wrap180 = (d) => ((((d + 180) % 360) + 360) % 360) - 180;
 const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
 
 /** The car's up and forward in the phone's axes for each mount preset (x: screen right, y: screen top, z: out of the screen). */
@@ -66,6 +68,29 @@ export async function readLog(source, name = source?.name ?? "") {
   if (looksLikeBlr(bytes, name)) return blrToLog(bytes, name || "session.BLR").text;
   if (bytes[0] === 0x1f && bytes[1] === 0x8b) return gunzipText(bytes);
   return new TextDecoder().decode(bytes);
+}
+
+/** A File's, Blob's, Response's or ArrayBuffer's bytes (a Response can be read once: the drive is read from these). */
+export async function logBytes(source) {
+  if (source instanceof Uint8Array) return source;
+  if (source instanceof ArrayBuffer) return new Uint8Array(source);
+  return new Uint8Array(await source.arrayBuffer());
+}
+
+/**
+ * What the page keeps of an opened drive for its .bblog export: the file's own bytes, small (a .BLR, a .bblog.gz)
+ * or gzipped (a plain .bblog), never the log's text beside the worked-out drive. A 2-3 hour drive's text is hundreds of
+ * MB; kept as well, it doubled what the page held.
+ */
+export async function keepLog(bytes, name = "") {
+  if (looksLikeBlr(bytes, name) || (bytes[0] === 0x1f && bytes[1] === 0x8b)) return bytes;
+  return new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(new CompressionStream("gzip"))).arrayBuffer());
+}
+
+/** The drive log as the Logger tab shares it (.bblog.gz), from what `keepLog` kept: a .BLR's turned into its log. */
+export async function exportLog(kept, name = "") {
+  const text = await readLog(kept, name);
+  return new Response(new Blob([text]).stream().pipeThrough(new CompressionStream("gzip")), { headers: { "Content-Type": "application/gzip" } }).blob();
 }
 
 /**
@@ -1226,8 +1251,8 @@ function speedsAgree(c, g, gpsError, digits) {
 
 /**
  * Whether the GPS's speed keeps time with the car's over the drive: agreeing for 90 % of at least 30 s
- * moving (15 km/h on). An iPhone's fixes in a logger session can run seconds behind the car's readings (the F20's 6 s
- * in a private fixture's drive), and then its own estimate of its error says nothing.
+ * moving (15 km/h on). An iPhone's fixes in a logger session can run seconds behind the car's readings (6 s in one
+ * F20 drive), and then its own estimate of its error says nothing.
  */
 export function gpsKeepsTime(drive) {
   const car = drive.byName.Speed;
@@ -1378,16 +1403,79 @@ export function lapsFor(drive, line, halfWidth = 15) {
 /** Seconds gained (−) or lost (+) against `ref` lap at time t in `lap`, by distance along each. */
 export function delta(drive, lap, ref, t) {
   if (!lap || !ref || lap === ref) return NaN;
+  return deltaTo(drive, lap, drive, ref, t);
+}
+
+/**
+ * the same against a lap of another drive (`refDrive`, a ghost): seconds behind (+) or ahead (−) of it, by
+ * distance along each lap. NaN past the reference lap's end.
+ */
+export function deltaTo(drive, lap, refDrive, ref, t) {
+  if (!lap || !ref) return NaN;
   const d = at(drive, drive.dist, t) - at(drive, drive.dist, lap.start);
-  const target = at(drive, drive.dist, ref.start) + d;
-  // When the reference lap had covered the same distance.
-  let lo = Math.round(ref.start * drive.rate), hi = Math.min(drive.n - 1, Math.round(ref.end * drive.rate));
-  if (target > drive.dist[hi]) return NaN;
+  const refT = timeAtDistance(refDrive, ref, d);
+  return Number.isFinite(refT) ? (t - lap.start) - (refT - ref.start) : NaN;
+}
+
+/** When (s in its drive) `lap` had covered `d` metres from its start; NaN beyond its end. */
+function timeAtDistance(drive, lap, d) {
+  const target = at(drive, drive.dist, lap.start) + d;
+  let lo = Math.round(lap.start * drive.rate), hi = Math.min(drive.n - 1, Math.round(lap.end * drive.rate));
+  if (target > drive.dist[hi] || d < 0) return NaN;
   while (hi - lo > 1) { const mid = (lo + hi) >> 1; if (drive.dist[mid] < target) lo = mid; else hi = mid; }
   const span = drive.dist[hi] - drive.dist[lo];
-  const refT = drive.t[lo] + (span > 0 ? (target - drive.dist[lo]) / span / drive.rate : 0);
-  return (t - lap.start) - (refT - ref.start);
+  return drive.t[lo] + (span > 0 ? (target - drive.dist[lo]) / span / drive.rate : 0);
 }
+
+// MARK: the ghost car
+
+/**
+ * The start/finish line (in `drive`'s metres, {x, y, heading}) in `other`'s: the same place on the ground, for another
+ * drive's laps at the same track.
+ */
+export function lineIn(drive, line, other) {
+  if (!line) return null;
+  const [lat, lon] = drive.proj.ll(line.x, line.y);
+  const [x, y] = other.proj.xy(lat, lon);
+  return { x, y, heading: line.heading };
+}
+
+/**
+ * The ghost: `ghost.lap` of `ghost.drive` (this drive or another's) driven again beside `lap` of `drive`, from the
+ * same moment at the line. At t in `drive`: where the ghost is ({lat, lon, heading, pitch, roll}), the gap in seconds
+ * (+: behind the ghost) and in metres (+: the ghost is ahead), or null outside `lap` or once the ghost has finished.
+ */
+export function ghostAt(drive, lap, ghost, t) {
+  if (!lap || !ghost?.lap || t < lap.start || t > lap.end) return null;
+  const g = ghost.drive ?? drive, gl = ghost.lap;
+  if (g === drive && gl === lap) return null;
+  const elapsed = t - lap.start;
+  if (elapsed > gl.time) return null;
+  const gt = gl.start + elapsed;
+  const metres = (at(g, g.dist, gt) - at(g, g.dist, gl.start)) - (at(drive, drive.dist, t) - at(drive, drive.dist, lap.start));
+  return {
+    lat: at(g, g.lat, gt), lon: at(g, g.lon, gt), heading: headingAt(g, gt),
+    pitch: g.hasMotion ? at(g, g.pitch, gt) : 0, roll: g.hasMotion ? at(g, g.roll, gt) : 0,
+    seconds: deltaTo(drive, lap, g, gl, t), metres,
+  };
+}
+
+/** "+0.42 s · 12 m behind the ghost", "−0.10 s · 3 m ahead". */
+export function ghostText(gap) {
+  if (!gap) return "";
+  const s = Number.isFinite(gap.seconds) ? `${gap.seconds >= 0 ? "+" : "−"}${Math.abs(gap.seconds).toFixed(2)} s · ` : "";
+  const m = Math.round(Math.abs(gap.metres));
+  return m === 0 ? `${s}level with the ghost` : `${s}${m} m ${gap.metres > 0 ? "behind" : "ahead of"} the ghost`;
+}
+
+// MARK: shared links
+
+/** A share's id, as Boostbook's server makes them (22 base64url characters): anything else isn't fetched. */
+export const SHARE_ID = /^[A-Za-z0-9_-]{22}$/;
+/** Where the hosted page fetches a shared drive: beside it, on the same server (docs/hoonbook.md §8). */
+export const shareApi = (id) => `/api/hoonbook/shares/${encodeURIComponent(id)}`;
+/** A drive shared from the app without its GPS: no map to draw, but the car, its values and the charts still play. */
+export const sharedWithoutGps = (drive) => !drive.hasGps && drive.header?.shared?.gps === "off";
 
 // MARK: exports
 

@@ -143,6 +143,12 @@
         </div>
         <p class="muted small" id="laps-note"></p>
         <table class="laps" id="laps"></table>
+        <!-- another lap driven again beside this one, see-through. -->
+        <div class="row ghost-row">
+          <label class="ghost-pick"><span>Ghost</span> <select id="ghost"><option value="">None</option></select></label>
+          <label class="file-btn ghost small" title="A lap of another drive at the same track: its best lap is the ghost">Another drive…<input id="ghost-open" type="file" accept=".bblog,.gz,.blr,.BLR,application/gzip" hidden></label>
+        </div>
+        <p class="muted small" id="ghost-note"></p>
       </div>
       <div class="tab-body" id="tab-info" hidden><dl class="drive-info" id="info"></dl></div>
     </aside>

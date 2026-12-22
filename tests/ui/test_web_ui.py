@@ -4,6 +4,7 @@
     python -m pytest tests/ui
 """
 
+import datetime as dt
 import re
 import threading
 
@@ -97,6 +98,24 @@ def test_history_with_large_mileages(app):
     expect(page.locator("#write-output")).to_contain_text("Write complete.", timeout=30_000)
     assert [r.mileage_km for r in hu.records] == [4_294_967_295, 65_536]
     assert hu.records[0].items[0].remaining_distance == 4_294_967_295
+
+
+def test_tst_import_never_ticks_erase(app, tmp_path):
+    """a .tst that asks for an erase leaves the box as it was, and the page says what the file asked."""
+    from bmw_service_manager.records import ServiceItem, ServiceRecord, dump_tst
+
+    page, hu = app
+    tst = tmp_path / "history.tst"
+    tst.write_text(dump_tst([ServiceRecord(dt.date(2026, 10, 13), 85000, True, "1234567", 1, [ServiceItem(1)])], True))
+    expect(page.locator("#erase")).not_to_be_checked()
+    page.set_input_files("#import-tst", str(tst))
+    expect(page.locator("#log")).to_contain_text("history.tst asks for an erase")
+    expect(page.locator("#erase-asked")).to_be_visible()
+    expect(page.locator("#erase")).not_to_be_checked()
+    tst.write_text(dump_tst([ServiceRecord(dt.date(2026, 10, 13), 85000, True, "1234567", 1, [ServiceItem(1)])], False))
+    page.set_input_files("#import-tst", str(tst))
+    expect(page.locator("#erase-asked")).to_be_hidden()
+    assert hu.records == []
 
 
 def test_erase_is_confirmed_in_the_page_and_a_stopped_write_can_be_finished(app, tmp_path, monkeypatch):
@@ -265,8 +284,8 @@ def test_cbs_details_in_a_tooltip(app):
     page.focus(".info")  # keyboard, or a tap on a touch screen
     expect(tip).to_be_visible()
     expect(page.locator(".warn").first).to_have_text(
-        "The head unit's existing history cannot be read back. Erasing it is permanent, "
-        "so back up your service records on the head unit before writing.")
+        "An erase is permanent. To keep a copy of the head unit's own history, use Read from the car first "
+        "(an NBT Evo doesn't answer it), or note the records down before writing.")
 
 
 def test_read_service_history_experimental(app, monkeypatch, tmp_path):
@@ -279,7 +298,7 @@ def test_read_service_history_experimental(app, monkeypatch, tmp_path):
 
     page, hu = app
     monkeypatch.setenv("BOOSTBOOK_READS_DIR", str(tmp_path))
-    expect(page.locator(".read-box .tag")).to_have_text("Experimental: not yet tested on a car")
+    expect(page.locator(".read-box .tag")).to_have_text("Experimental: an NBT Evo doesn't answer it")
     page.click("#read-history")
     expect(page.locator("#read-output")).to_contain_text("7F 31 31 requestOutOfRange")
     expect(page.locator("#read-records .record")).to_have_count(0)
@@ -295,6 +314,19 @@ def test_read_service_history_experimental(app, monkeypatch, tmp_path):
     expect(page.locator("#read-records .record").first).to_contain_text("TEST001")
     expect(page.locator("#read-records [data-act]")).to_have_count(0)  # read-only cards
     expect(page.locator("#log")).to_contain_text("31 01 f0 20 00")
+    # Export the retrieved history straight to .json (the stampbook-history format the Boostbook app imports),
+    # without touching the list above.
+    import json
+
+    with page.expect_download() as dl:
+        page.click("#read-export-json")
+    saved = tmp_path / "exported.json"
+    dl.value.save_as(str(saved))
+    data = json.loads(saved.read_text())
+    assert data["format"] == "stampbook-history"
+    assert [r["dealer_number"] for r in data["records"]] == ["TEST001", ""]
+    assert "dealer_flag" not in data["records"][0]  # the head unit's flag byte isn't part of the app's format
+    expect(page.locator("#records .record")).to_have_count(0)  # the list is untouched by the export
     page.click("#read-to-list")
     expect(page.locator("#records .record")).to_have_count(2)
     assert hu.records == [] and hu.resets == 0

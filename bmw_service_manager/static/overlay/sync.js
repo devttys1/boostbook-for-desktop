@@ -13,6 +13,11 @@
 // Without GoPro telemetry there's the video file's creation time, which is only as good as the
 // camera's clock (GoPros keep local time and call it UTC), so it's a starting point to adjust by
 // hand.
+//
+// The two clocks needn't run at the same rate: a logger's runs up to 0.25 % fast, so a
+// 10-minute video would drift 1.4 s off the drive. With the GoPro's telemetry the offset is found
+// again near the video's start and near its end, and the rate between them is allowed for:
+// drive time = offset + video time × rate.
 
 import { value, at } from "../replay/drivelog.js";
 
@@ -158,24 +163,92 @@ function bestShoveOffset(vs, ds, around, span, rate = 25) {
   return best;
 }
 
+/** The drive time at `v` s into the video: {offset, rate} as autoSync gives them (rate 1 if not given). */
+export const driveTime = (sync, v) => sync.offset + v * (sync.rate ?? 1);
+/** The video time at drive time `d`: driveTime backwards. */
+export const videoTime = (sync, d) => (d - sync.offset) / (sync.rate ?? 1);
+
+const RATE_MIN_VIDEO = 120; // s: a shorter video drifts too little to measure, or to matter
+const RATE_MAX_PPM = 5000; // a clock further out than this is a wrong match, not a clock
+
+/** `series` (`perSecond` samples a second of video) with everything outside [a, b] s blanked. */
+function windowed(series, perSecond, a, b) {
+  const out = Float32Array.from(series);
+  const i0 = Math.ceil(a * perSecond), i1 = Math.floor(b * perSecond);
+  for (let i = 0; i < out.length; i++) if (i < i0 || i > i1) out[i] = NaN;
+  return out;
+}
+
+/** The mean time (s) of the samples left in a windowed series, or null if none. */
+function centre(series, perSecond) {
+  let s = 0, c = 0;
+  for (let i = 0; i < series.length; i++) if (!Number.isNaN(series[i])) { s += i; c++; }
+  return c ? s / c / perSecond : null;
+}
+
+/**
+ * The offset found again in the video's first and last thirds, each near `offset`, the same way in
+ * both (the accelerometers if they agree in both, else the GPS speed: a GPS lag is then the same in
+ * both and cancels). {offset (at video time 0), rate, ppm} or null if they can't both be found, or
+ * the video is too short to tell.
+ */
+export function fitRate(vs, ds, shove, offset, duration) {
+  if (!(duration >= RATE_MIN_VIDEO)) return null;
+  const thirds = [[0, duration / 3], [duration * 2 / 3, duration]];
+  const fits = (local) => {
+    const got = thirds.map(([a, b]) => local(a, b));
+    if (got.some((g) => !g)) return null;
+    const [p, q] = got;
+    const k = (q.offset - p.offset) / (q.at - p.at); // rate − 1
+    if (!Number.isFinite(k) || Math.abs(k) * 1e6 > RATE_MAX_PPM) return null;
+    return { offset: p.offset - p.at * k, rate: 1 + k, ppm: k * 1e6 };
+  };
+  if (shove?.[0] && shove[1]) {
+    const r = fits((a, b) => {
+      const w = windowed(shove[0], 25, a, b), at = centre(w, 25);
+      const f = at === null ? null : bestShoveOffset(w, shove[1], offset, 1.5);
+      return f && f.r > 0.45 ? { offset: f.offset, at } : null;
+    });
+    if (r) return r;
+  }
+  if (vs) {
+    return fits((a, b) => {
+      const w = windowed(vs, 1 / STEP, a, b), at = centre(w, 1 / STEP);
+      const n = w.filter((v) => !Number.isNaN(v)).length;
+      const f = at === null ? null : bestSpeedOffset(w, ds, offset - 2, offset + 2, 0.1, Math.min(150, Math.floor(n / 4)));
+      return f && f.rms < 1.5 ? { offset: f.offset, at } : null;
+    });
+  }
+  return null;
+}
+
 /** Seconds from the log's start to `date`, or null without a start time. */
 const logTime = (drive, date) => (drive.started && date ? (date - drive.started) / 1000 : null);
 
 /**
  * The offset (drive time = video time + offset) and how it was found:
- * {offset, method: "gps" | "gps-search" | "accel" | "clock" | "none", detail (a sentence), good (bool),
- *  speed: {video, drive} series for the sync chart}.
+ * {offset, rate, method: "gps" | "gps-search" | "accel" | "clock" | "none", detail (a sentence), good (bool),
+ *  speed: {video, drive} series for the sync chart}: drive time = offset + video time × rate (driveTime).
  */
 export function autoSync(drive, mp4, tel) {
   const duration = mp4.duration;
   const ds = driveSpeed(drive);
-  const result = { offset: 0, method: "none", good: false, detail: "", speed: { drive: ds, video: null, step: STEP } };
+  const result = { offset: 0, rate: 1, method: "none", good: false, detail: "", speed: { drive: ds, video: null, step: STEP } };
   const shove = tel?.accel?.length ? [videoShove(tel, duration), driveShove(drive)] : null;
   const fine = (offset) => {
     // The accelerometers to a frame or two, if they agree clearly.
     if (!shove?.[0] || !shove[1]) return null;
     const b = bestShoveOffset(shove[0], shove[1], offset, 1.5);
     return b && b.r > 0.45 ? b : null;
+  };
+  // The clocks' rates: the offset found again at the start and the end, if the video is long enough.
+  const withRate = (vs) => {
+    const r = fitRate(vs, ds, shove, result.offset, duration);
+    if (!r) return "";
+    result.offset = r.offset; result.rate = r.rate;
+    const pct = Math.abs(r.ppm) / 1e4;
+    return pct < 0.01 ? "" // under 0.01 %: nothing worth saying
+      : ` The drive's clock runs ${pct.toFixed(2)} % ${r.ppm > 0 ? "fast" : "slow"} against the camera's: allowed for.`;
   };
 
   if (tel?.gps?.length > 20) {
@@ -199,11 +272,12 @@ export function autoSync(drive, mp4, tel) {
       result.method = method;
       const kmh = (best.rms * 3.6).toFixed(1);
       result.good = best.rms < 1.5 && moving > 0.1;
+      const rateNote = withRate(vs);
       result.detail = (method === "gps"
         ? `Lined up by the GoPro's GPS time and speed (speeds within ${kmh} km/h)`
         : `Found by matching the GoPro's GPS speed along the drive (within ${kmh} km/h)`)
         + (f ? `, then its accelerometer (r = ${f.r.toFixed(2)}).` : ".")
-        + (moving <= 0.1 ? " The car hardly moves in this video, so check it." : "");
+        + (moving <= 0.1 ? " The car hardly moves in this video, so check it." : "") + rateNote;
       return result;
     }
   }
@@ -225,7 +299,7 @@ export function autoSync(drive, mp4, tel) {
     }
     if (b && b.r > 0.5) {
       result.offset = b.offset; result.method = "accel"; result.good = b.r > 0.65;
-      result.detail = `Found by matching the GoPro's accelerometer with the iPhone's (r = ${b.r.toFixed(2)}). The GoPro had no GPS fix.`;
+      result.detail = `Found by matching the GoPro's accelerometer with the iPhone's (r = ${b.r.toFixed(2)}). The GoPro had no GPS fix.` + withRate(null);
       return result;
     }
   }

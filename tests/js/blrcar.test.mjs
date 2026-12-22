@@ -17,7 +17,7 @@ const fixturePath = (name) => root(`ios-app/tools/tests/fixtures/${name}`);
 const fixture = (name) => fixtureBytes(fixturePath(name));
 const carLines = (text) => text.trim().split("\n").filter((l) => l.includes('"channels":') || l.includes('"car":[')).map((l) => JSON.parse(l));
 
-for (const name of ["session-x1-uds", "session-x1-f303-logger"]) {
+for (const name of ["session-x1-1125-uds", "session-x1-f303-logger"]) {
   test(`${name}: every channel's values as the app's import gives them`, { skip: missing(fixturePath(`${name}.BLR`), fixturePath(`${name}.car.jsonl`)) }, () => {
     const { text } = blrToLog(fixture(`${name}.BLR`), `${name}.BLR`);
     // the references were saved with "Throttle": through the old-name mapping, as an old drive opens.
@@ -32,8 +32,8 @@ for (const name of ["session-x1-uds", "session-x1-f303-logger"]) {
   });
 }
 
-test("the X1's F303 values come out of the DDE's definitions, the DSC's and LMV's as they are", { skip: missing(fixturePath("session-x1-uds.BLR")) }, () => {
-  const { text } = blrToLog(fixture("session-x1-uds.BLR"), "session-x1-uds.BLR");
+test("the X1's F303 values come out of the DDE's definitions, the DSC's and LMV's as they are", { skip: missing(fixturePath("private-3b27120d.BLR")) }, () => {
+  const { text } = blrToLog(fixture("private-3b27120d.BLR"), "private-3b27120d.BLR");
   const lines = carLines(text);
   const last = lines.filter((l) => l.channels).pop().channels.map((c) => c.name);
   for (const n of ["Boost", "Oil pressure", "Gear", "Rear axle", "Clutch stress", "Slip", "Wheel FL"]) assert.ok(last.includes(n), n);
@@ -104,6 +104,28 @@ test("LIVE_VALUES map back through the LIVE_LIST to their signals and OBD PIDs",
   assert.equal(liveItem(Uint8Array.from([9, 0, 0])), null, "an unknown route is no item");
 });
 
+test("an E-series gearbox's KWP 21 01 / 21 0A drive-list values: the Gear and Gearbox oil channels, as the app's import", () => {
+  // D-CAN items to the EGS (0x18): 21 01 (oil, °C + 40) and 21 0A (gear, 7 R); the logger records the bytes after 61 <id>.
+  const item = (body) => [body.length, ...body];
+  const items = [item([4, 0x18, 50, 4, 0, 0, 0, 2, 0x21, 0x01]), item([4, 0x18, 50, 4, 0, 0, 0, 2, 0x21, 0x0a])];
+  const cv = new CarValues();
+  cv.reads(rec(RECORD_TYPE.LIVE_LIST, [1, 9, 0x80, 50, 1, ...items.flat()]));
+  const entry = (i, data) => [i, 0, data.length, ...data];
+  const got = cv.reads(rec(RECORD_TYPE.LIVE_VALUES, [9, 0, 0, 0, 2, ...entry(0, [0x8c]), ...entry(1, [0x07])]));
+  assert.deepEqual(got.map((x) => x.key), ["18:21:01", "18:21:0A"]);
+  const w = writer();
+  w.record(RECORD_TYPE.LIVE_LIST, 0, [1, 9, 0x80, 50, 1, ...items.flat()]);
+  [[0x8c, 3], [0x8d, 7], [0x8e, 0]].forEach(([oil, gear], i) =>
+    w.record(RECORD_TYPE.LIVE_VALUES, 1 + i, [9, i, 0, 0, 2, ...entry(0, [oil]), ...entry(1, [gear])]));
+  const { text } = blrToLog(Uint8Array.from(w.bytes), "LOG_00251_20261208-0707.BLR");
+  const lines = carLines(text);
+  const names = lines.filter((l) => l.channels).pop()?.channels.map((c) => c.name) ?? [];
+  assert.ok(names.includes("Gear") && names.includes("Gearbox oil"), `Gear and Gearbox oil: ${names}`);
+  const col = (n) => lines.filter((l) => l.car).map((l) => l.car[names.indexOf(n)]);
+  assert.deepEqual(col("Gearbox oil"), [100, 101, 102]);
+  assert.deepEqual(col("Gear"), [3, -1, null], "7 is reverse; 0 (FEHLER) no gear");
+});
+
 test("the formulas: each node as GaugeExpr.swift's eval", () => {
   const r = new Map([["12:4841", [0x40, 0x00]], ["29:DBE4", [0xff, 0x9c, 0, 0, 0, 0, 0, 0, 0x7f, 0xff]], ["29:DBD9", [0x40, 0x49, 0x0f, 0xdb]], ["18:DA2E", [0x00, 0x0a]], ["19:4003", [0x80, 0, 0, 1]]]);
   assert.equal(evalExpr(["+", ["*", ["u", "12:4841", 0, 2], 0.5], -1], r), 8191);
@@ -143,7 +165,7 @@ test("the ECU's variant picks the source: the X1's GSAW01 gear table, park 0x0B"
 
 test("a BMW's OBD PIDs are its DME's (Signal.obd): the X1's Regen (8B) and Pedal (49), as the app's import", () => {
   const w = writer();
-  const vin = "WBA00000SAMPLE235";
+  const vin = "WBA00000SAMPLE002";
   w.record(RECORD_TYPE.EVENT, 0, [5, 0, 0, 0, 0, 0, ...[...vin].map((c) => c.charCodeAt(0))]);
   for (let i = 0; i < 8; i++) {
     const t = 1 + i * 0.25;
@@ -165,7 +187,7 @@ test("a BMW's OBD PIDs are its DME's (Signal.obd): the X1's Regen (8B) and Pedal
   assert.equal(obdKey(null, 0x8b), "12:F48B", "no VIN: a BMW's, as its channels are");
 });
 
-for (const [make, vin] of [["vwGroup", "WVW00000SAMPLE320"], ["toyota", "JTD00000SAMPLE320"], [null, null]]) {
+for (const [make, vin] of [["vwGroup", "WVW00000SAMPLE001"], ["toyota", "JTD00000SAMPLE001"], [null, null]]) {
   test(`${make ?? "no VIN"}: the OBD PIDs are its gauges' values (Pedal 49, Oil temp 5C), as the app's import`, () => {
     const w = writer();
     if (vin) w.record(RECORD_TYPE.EVENT, 0, [5, 0, 0, 0, 0, 0, ...[...vin].map((c) => c.charCodeAt(0))]);

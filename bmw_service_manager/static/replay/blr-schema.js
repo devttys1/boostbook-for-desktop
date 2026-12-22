@@ -18,16 +18,17 @@ export const RECORD_TYPE = {
   GNSS_PVT: 1,  // UBX-NAV-PVT payload as received
   OBD_PID: 2,  // OBD-II response: to the logger's own polling, or (STM32 0.1.31) a service 01 answer to the phone's tunnel, one record per PID
   UDS_DID: 3,  // UDS ReadDataByIdentifier response: to the logger's own polling, or (STM32 0.1.31) to a single-DID read of the phone's tunnel
-  CAN_RAW: 4,  // a CAN frame: since STM32 0.1.34 (bmw-service-manager) the tunnel's CAN capture, the frames around the phone's CAN11 / CAN29 requests (their request and reply IDs, and OBD's 0x7DF, 0x7E0-0x7EF, 0x18DB33F1, 0x18DAxxxx both ways) from 200 ms before a request to 100 ms after it ended, for each request that got no answer, met frames on its reply ID that weren't its answer, or had a frame lost by the controller (debug builds: every request); at most 20,000 a session. t_us is when the application read the frame from the controller (or queued it, for the logger's own), within about 1 ms; the records are written up to about 1.5 s late, so their times are older than the records around them
+  CAN_RAW: 4,  // a CAN frame: since STM32 0.1.34 the tunnel's CAN capture, the frames around the phone's CAN11 / CAN29 requests (their request and reply IDs, and OBD's 0x7DF, 0x7E0-0x7EF, 0x18DB33F1, 0x18DAxxxx both ways) from 200 ms before a request to 100 ms after it ended, for each request that got no answer, met frames on its reply ID that weren't its answer, or had a frame lost by the controller (debug builds: every request); at most 20,000 a session. t_us is when the application read the frame from the controller (or queued it, for the logger's own), within about 1 ms; the records are written up to about 1.5 s late, so their times are older than the records around them
   EVENT: 5,  // something happened
   TIME_SYNC: 6,  // a PPS edge and the GPS time it marks
-  IMU: 7,  // accelerometer samples while logging: the nRF reads U26 and sends a batch about every 0.1 s; t_us is the first sample's time
-  VBAT: 8,  // battery voltage
+  IMU: 7,  // accelerometer samples while logging: the logger's motion sensor sends a batch about every 0.1 s; t_us is the first sample's time
+  VBAT: 8,  // battery voltage at the OBD port, from STM32 0.1.77 / nRF 0.1.37: the nRF reads it 50 a second while the logger is awake and t_us is each reading's own time; written one a second from the wake's first reading (in the pre-roll), every reading for 6 s from a dip of 1 V or more under 11.8 V (a crank, an auto start-stop restart) and for 5 s from the engine's first RPM over 400, and the newest at the session's end. Before those versions none
   GNSS_SAT: 9,  // the receiver's satellites in view while logging, at most every 10 s: signal quality after a drive (C/N0, elevation, used)
   GNSS_RF: 10,  // the receiver's RF front end while logging, polled every 10 s: gain (AGC), noise and the CW jamming indicator
-  LIVE_LIST: 11,  // STM32 0.1.44 (bmw-service-manager): one piece of the phone's live polling list exactly as LIVE_POLL carried it (docs/ble-protocol.md section 13), when a list starts or is replaced and again at a session's open while one runs; never on Data. LIVE_VALUES items are numbered by their place in it, from 0
+  LIVE_LIST: 11,  // one piece of the phone's live polling list exactly as LIVE_POLL carried it (docs/ble-protocol.md section 13), when a list starts or is replaced and again at a session's open while one runs; never on Data. LIVE_VALUES items are numbered by their place in it, from 0
   LIVE_VALUES: 12,  // STM32 0.1.44: a batch of the live list's values. On Data (LIVE_START mask bit 12): the newest answer of each item since the last batch, every batch_ms while anything is new, an empty one every 500 ms. In the BLR (while a session is open): every answer of the items flagged log, except those a drive item's OBD_PID already holds
   LIVE_STATS: 13,  // STM32 0.1.44: how the live list's items run. On Data (LIVE_START mask bit 13) once a second; in the BLR at the list's end or the session's close (as many records as the items need)
+  LIVE_WHY: 14,  // why a polled value is missing, in the BLR only, while a session is open: an entry for each request of the drive's own and the car's drive list whose reason changed, checked once a second (written on change only); the session's first names every request. For the app's MissingWhy: an imported drive's why lines, as the app's own recordings say them
 };
 export const PAYLOAD = {
   GNSS_PVT: { ubx: 0, size: 92 },
@@ -43,6 +44,7 @@ export const PAYLOAD = {
   LIVE_LIST: { format: 0, list: 1, piece: 2, body: 3, size: 3 },
   LIVE_VALUES: { list: 0, seq: 1, skipped: 3, n: 4, entries: 5, size: 5 },
   LIVE_STATS: { list: 0, uptimeS: 1, busPct: 3, ownPct: 4, reqS: 5, ansS: 6, first: 7, n: 8, items: 9, size: 9 },
+  LIVE_WHY: { n: 0, entries: 1, size: 1 },
 };
 
 /** Enumerated fields: value -> name. */

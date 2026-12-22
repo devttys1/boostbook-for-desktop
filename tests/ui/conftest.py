@@ -2,6 +2,7 @@
 wait_for_function evaluates its predicate with eval, which that policy refuses (EvalError). The tests poll from
 here instead: page.evaluate goes through the DevTools protocol, which a page's CSP doesn't apply to."""
 
+import os
 import time
 
 import pytest
@@ -35,3 +36,20 @@ def _poll(self: Page, expression: str, arg=None, timeout: float | None = None, p
 def _poll_without_eval(monkeypatch):
     if Page is not None:
         monkeypatch.setattr(Page, "wait_for_function", _poll)
+
+
+# Off the internet (the CI job): Drive Replay's map imagery and terrain came from tile servers
+# on the internet, which a test doesn't check (test_replay_ui's docstring). On a runner without a
+# GPU, Chromium draws WebGL in software (SwiftShader, as headless Chromium does everywhere), and
+# decoding and drawing those tiles took most of each test's time: clicks waited 30 s for a page
+# busy drawing them, and how long they took was the tile servers'. A host name doesn't resolve, so
+# a tile fails at once; the pages' own servers are 127.0.0.1. UI_INTERNET=1 lets them through.
+OFFLINE = "MAP * ~NOTFOUND, EXCLUDE 127.0.0.1, EXCLUDE localhost"
+
+
+@pytest.fixture(scope="session")
+def browser_type_launch_args(browser_type_launch_args, browser_name):
+    if browser_name != "chromium" or os.environ.get("UI_INTERNET") == "1":
+        return browser_type_launch_args
+    args = [*browser_type_launch_args.get("args", []), f"--host-resolver-rules={OFFLINE}"]
+    return {**browser_type_launch_args, "args": args}

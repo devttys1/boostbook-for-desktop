@@ -16,11 +16,11 @@ It was developed on an F48 X1 with NBT Evo; other cars should work but haven't a
 
 | Your computer | Download |
 | --- | --- |
-| Mac (Apple silicon or Intel) | [Boostbook-for-Desktop-1.8.0-macOS.zip](https://github.com/devttys1/boostbook-for-desktop/releases/download/v1.8.0/Boostbook-for-Desktop-1.8.0-macOS.zip) |
-| Windows 10 or 11 (64-bit) | [Boostbook-for-Desktop-1.8.0-Windows.zip](https://github.com/devttys1/boostbook-for-desktop/releases/download/v1.8.0/Boostbook-for-Desktop-1.8.0-Windows.zip) |
-| Linux (64-bit Intel/AMD, or ARM such as a Raspberry Pi 4 or 5) | [Boostbook-for-Desktop-1.8.0-Linux.tar.gz](https://github.com/devttys1/boostbook-for-desktop/releases/download/v1.8.0/Boostbook-for-Desktop-1.8.0-Linux.tar.gz) |
+| Mac (Apple silicon or Intel) | [Boostbook-for-Desktop-1.8.2-macOS.zip](https://github.com/devttys1/boostbook-for-desktop/releases/download/v1.8.2/Boostbook-for-Desktop-1.8.2-macOS.zip) |
+| Windows 10 or 11 (64-bit) | [Boostbook-for-Desktop-1.8.2-Windows.zip](https://github.com/devttys1/boostbook-for-desktop/releases/download/v1.8.2/Boostbook-for-Desktop-1.8.2-Windows.zip) |
+| Linux (64-bit Intel/AMD, or ARM such as a Raspberry Pi 4 or 5) | [Boostbook-for-Desktop-1.8.2-Linux.tar.gz](https://github.com/devttys1/boostbook-for-desktop/releases/download/v1.8.2/Boostbook-for-Desktop-1.8.2-Linux.tar.gz) |
 
-This is version 1.8.0. All versions are on the [Releases](https://github.com/devttys1/boostbook-for-desktop/releases) page.
+This is version 1.8.2. All versions are on the [Releases](https://github.com/devttys1/boostbook-for-desktop/releases) page.
 
 ## Start it
 
@@ -63,7 +63,7 @@ how it finds the car. It needs macOS 13 (Ventura) or later.
 
 ### Windows
 
-1. Right-click the downloaded **Boostbook-for-Desktop-1.8.0-Windows.zip**, choose **Extract All...**,
+1. Right-click the downloaded **Boostbook-for-Desktop-1.8.2-Windows.zip**, choose **Extract All...**,
    then **Extract**. Use the extracted **Boostbook for Desktop** folder, not the zip.
 2. Double-click **Try without a car**.
 3. The first time, Windows may say **Windows protected your PC**. Click **More info**, then
@@ -84,7 +84,7 @@ next to python.exe.
 ### Linux
 
 1. Extract the download: right-click it and choose **Extract Here**, or in a terminal
-   `tar xzf Boostbook-for-Desktop-1.8.0-Linux.tar.gz`.
+   `tar xzf Boostbook-for-Desktop-1.8.2-Linux.tar.gz`.
 2. Run **try-without-a-car.sh** in the **Boostbook for Desktop** folder (double-click it and
    choose **Run in Terminal**, or run it from a terminal).
 3. Your web browser shows Boostbook for Desktop. If it doesn't open by itself, open the address
@@ -136,8 +136,15 @@ control unit accepted on an F48. The brake-pad, brake-fluid and other cluster re
 tried on a car yet.
 
 **Saving your work.** **Export .json** saves the history to a file; **Import .json** or
-**Import .tst** loads one. The car's history can't be read back out, so back up your service
-records on the head unit before writing: for example, photograph its Service history screen.
+**Import .tst** loads one. The car's history can't be read back over diagnostics, so back up your
+service records on the head unit before writing: for example, photograph its Service history screen.
+
+**Over SSH (NBT Evo, experimental: not yet tried on a car).** If you have enabled the head unit's
+developer shell yourself, with the Bavarian SSH Client and the engine running, **Read from the head
+unit over SSH** copies the history the car holds. **Write to head unit over SSH** replaces all of it
+with your list: it first shows how many records the car has now and how many would be written, and
+saves the car's own history on this computer, where **Import .json** can read it back. Type in your
+own car's address and password; none are built in. On Windows it needs OpenSSH 8.4 or newer.
 
 **To a phone or iPad.** **Show QR code** turns the history into a QR code that Stampbook (an
 iPhone and iPad app) scans to copy it across. The code holds the records themselves, not a link.
@@ -188,8 +195,8 @@ nothing else: no VIN, no address. Turn it off there to stop it.
 
 - Writing service history and resetting service items changes your car's control units.
   Check what you're writing first.
-- Erasing the head unit's history is permanent, and it can't be read back first. Back up your
-  service records on the head unit before writing.
+- Erasing the head unit's history is permanent, and only the SSH write can read it back first.
+  Back up your service records on the head unit before writing.
 - Keep the ignition on and the battery charged while you work.
 
 ## Troubleshooting

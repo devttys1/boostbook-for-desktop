@@ -47,6 +47,7 @@ export const GAUGE_TABLE = {
     "Motor speed": {"name":"Motor speed","unit":"rpm","group":"Electric","digits":0,"min":0,"max":12000},
     "Motor temp": {"name":"Motor temp","unit":"°C","group":"Electric","digits":0,"min":0,"max":160},
     "Oil pressure": {"name":"Oil pressure","unit":"bar","group":"Engine","digits":1,"min":0,"max":7},
+    "Oil pressure switch": {"name":"Oil pressure switch","unit":"","group":"Engine","digits":0,"min":0,"max":2,"states":["OK","LOW","LOW"]},
     "Gearbox oil": {"name":"Gearbox oil","unit":"°C","group":"Engine","digits":0,"min":20,"max":140},
     "Gear": {"name":"Gear","unit":"","group":"Chassis","digits":0,"min":-2,"max":10,"kind":"count","labels":{"-2":"P","-1":"R","0":"N"}},
     "Tyre FL": {"name":"Tyre FL","unit":"bar","group":"Chassis","digits":2,"min":1,"max":3.5},
@@ -145,15 +146,16 @@ export const GAUGE_TABLE = {
       ["Motor speed",[192,193,194]],
       ["Motor temp",[195,196,197]],
       ["Oil pressure",[198,199]],
-      ["Gearbox oil",[200,201,202]],
-      ["Gear",[203,204,205,206,207,208,209,210]],
-      ["Tyre FL",[211,212,213,214]],
-      ["Tyre FR",[215,216,217,218]],
-      ["Tyre RL",[219,220,221,222]],
-      ["Tyre RR",[223,224,225,226]],
+      ["Oil pressure switch",[200,201,202,203]],
+      ["Gearbox oil",[204,205,206,207]],
+      ["Gear",[208,209,210,211,212,213,214,215,216,217,218]],
+      ["Tyre FL",[219,220,221,222]],
+      ["Tyre FR",[223,224,225,226]],
+      ["Tyre RL",[227,228,229,230]],
+      ["Tyre RR",[231,232,233,234]],
       ["Soot load",[]],
       ["AdBlue warning",[]],
-      ["Fuel in tank",[]],
+      ["Fuel in tank",[235]],
       ["Fuel trim short B2",[]],
       ["Fuel trim long B2",[]],
       ["VVT intake B1",[]],
@@ -165,85 +167,85 @@ export const GAUGE_TABLE = {
       ["Injector",[]],
       ["Lock-up",[]],
       ["Turbine speed",[]],
-      ["Throttle valve",[]],
-      ["Manifold",[]],
+      ["Throttle valve",[236]],
+      ["Manifold",[237]],
       ["Fuel level",[]],
-      ["Outside air",[]],
-      ["Air flow",[]],
-      ["Fuel trim short",[]],
-      ["Fuel trim long",[]],
-      ["Barometer",[]],
-      ["Catalyst 1",[]],
-      ["Catalyst 2",[]],
-      ["Front lambda",[]],
-      ["Front O2 current",[]],
-      ["Rear O2",[]],
-      ["Lambda target",[]],
-      ["Absolute load",[]],
-      ["Throttle relative",[]],
-      ["Throttle B",[]],
-      ["Pedal E",[]],
-      ["Throttle actuator",[]],
-      ["Evap purge",[]],
-      ["Run time",[]],
-      ["Distance with MIL",[]],
-      ["Warm-ups since clear",[]],
-      ["Distance since clear",[]],
-      ["Time with MIL",[]],
-      ["Time since clear",[]],
-      ["Wheel FL",[227]],
-      ["Wheel FR",[228]],
-      ["Wheel RL",[229]],
-      ["Wheel RR",[230]],
-      ["xDrive target",[231,232]],
-      ["Clutch pressure",[233]],
+      ["Outside air",[238]],
+      ["Air flow",[239]],
+      ["Fuel trim short",[240]],
+      ["Fuel trim long",[241]],
+      ["Barometer",[242]],
+      ["Catalyst 1",[243]],
+      ["Catalyst 2",[244]],
+      ["Front lambda",[245,246]],
+      ["Front O2 current",[247]],
+      ["Rear O2",[248]],
+      ["Lambda target",[249]],
+      ["Absolute load",[250]],
+      ["Throttle relative",[251]],
+      ["Throttle B",[252]],
+      ["Pedal E",[253]],
+      ["Throttle actuator",[254]],
+      ["Evap purge",[255]],
+      ["Run time",[256]],
+      ["Distance with MIL",[257]],
+      ["Warm-ups since clear",[258]],
+      ["Distance since clear",[259]],
+      ["Time with MIL",[260]],
+      ["Time since clear",[261]],
+      ["Wheel FL",[262]],
+      ["Wheel FR",[263]],
+      ["Wheel RL",[264]],
+      ["Wheel RR",[265]],
+      ["xDrive target",[266,267]],
+      ["Clutch pressure",[268]],
     ],
     ford: [
-      ["Boost",[234,235,236]],
-      ["RPM",[237]],
-      ["Oil temp",[238,239,239]],
-      ["Coolant",[240]],
-      ["Intake air",[241,242]],
-      ["Load",[243]],
-      ["Pedal",[244]],
-      ["Battery",[245]],
-      ["Speed",[246]],
-      ["Fuel rate",[247]],
-      ["Ignition",[248]],
-      ["Fuel pressure",[249,250]],
-      ["Oil pressure",[251]],
-      ["Gearbox oil",[252,253]],
-      ["Gear",[254]],
-      ["Tyre FL",[255]],
-      ["Tyre FR",[256]],
-      ["Tyre RL",[257]],
-      ["Tyre RR",[258]],
-      ["Throttle valve",[259]],
-      ["Manifold",[260]],
-      ["Fuel level",[261]],
-      ["Outside air",[262]],
-      ["Air flow",[263]],
-      ["Fuel trim short",[264]],
-      ["Fuel trim long",[265]],
-      ["Barometer",[266]],
-      ["Catalyst 1",[267]],
-      ["Catalyst 2",[268]],
-      ["Front lambda",[269,270]],
-      ["Front O2 current",[271]],
-      ["Rear O2",[272]],
-      ["Lambda target",[273]],
-      ["Absolute load",[274]],
-      ["Throttle relative",[275]],
-      ["Throttle B",[276]],
-      ["Pedal E",[277]],
-      ["Throttle actuator",[278]],
-      ["Evap purge",[279]],
-      ["Run time",[280]],
-      ["Distance with MIL",[281]],
-      ["Warm-ups since clear",[282]],
-      ["Distance since clear",[283]],
-      ["Time with MIL",[284]],
-      ["Time since clear",[285]],
+      ["Boost",[269,270,271]],
+      ["RPM",[272]],
+      ["Oil temp",[273,274,274]],
+      ["Coolant",[275]],
+      ["Intake air",[276,277]],
+      ["Load",[278]],
+      ["Pedal",[279]],
+      ["Battery",[280]],
+      ["Speed",[281]],
+      ["Fuel rate",[282]],
+      ["Ignition",[283]],
+      ["Fuel pressure",[284,285]],
+      ["Oil pressure",[286]],
+      ["Gearbox oil",[287,288]],
+      ["Gear",[289]],
+      ["Tyre FL",[290]],
+      ["Tyre FR",[291]],
+      ["Tyre RL",[292]],
+      ["Tyre RR",[293]],
+      ["Throttle valve",[294]],
+      ["Manifold",[295]],
+      ["Fuel level",[296]],
+      ["Outside air",[297]],
+      ["Air flow",[298]],
+      ["Fuel trim short",[299]],
+      ["Fuel trim long",[300]],
+      ["Barometer",[301]],
+      ["Catalyst 1",[302]],
+      ["Catalyst 2",[303]],
+      ["Front lambda",[304,305]],
+      ["Front O2 current",[306]],
+      ["Rear O2",[307]],
+      ["Lambda target",[308]],
+      ["Absolute load",[309]],
+      ["Throttle relative",[310]],
+      ["Throttle B",[311]],
+      ["Pedal E",[312]],
+      ["Throttle actuator",[313]],
+      ["Evap purge",[314]],
+      ["Run time",[315]],
+      ["Distance with MIL",[316]],
+      ["Warm-ups since clear",[317]],
+      ["Distance since clear",[318]],
+      ["Time with MIL",[319]],
+      ["Time since clear",[320]],
       ["Torque",[32,33,34,35,36,37,38,39,40]],
       ["Exhaust",[74]],
       ["Rear axle",[138,139]],
@@ -274,9 +276,10 @@ export const GAUGE_TABLE = {
       ["Motor torque",[189,190,191]],
       ["Motor speed",[192,193,194]],
       ["Motor temp",[195,196,197]],
+      ["Oil pressure switch",[200,201,202,203]],
       ["Soot load",[]],
       ["AdBlue warning",[]],
-      ["Fuel in tank",[]],
+      ["Fuel in tank",[235]],
       ["Fuel trim short B2",[]],
       ["Fuel trim long B2",[]],
       ["VVT intake B1",[]],
@@ -288,54 +291,54 @@ export const GAUGE_TABLE = {
       ["Injector",[]],
       ["Lock-up",[]],
       ["Turbine speed",[]],
-      ["Wheel FL",[227]],
-      ["Wheel FR",[228]],
-      ["Wheel RL",[229]],
-      ["Wheel RR",[230]],
-      ["xDrive target",[231,232]],
-      ["Clutch pressure",[233]],
+      ["Wheel FL",[262]],
+      ["Wheel FR",[263]],
+      ["Wheel RL",[264]],
+      ["Wheel RR",[265]],
+      ["xDrive target",[266,267]],
+      ["Clutch pressure",[268]],
     ],
     vwGroup: [
-      ["Boost",[286,287,288,236]],
-      ["RPM",[237]],
-      ["Oil temp",[289,290,291,239]],
-      ["Coolant",[292,240]],
-      ["Intake air",[242]],
-      ["Load",[243]],
-      ["Pedal",[244]],
-      ["Battery",[245]],
-      ["Speed",[246]],
-      ["Fuel rate",[247]],
-      ["Ignition",[248]],
-      ["Fuel pressure",[249,250]],
-      ["Gearbox oil",[293]],
-      ["Gear",[294]],
-      ["Throttle valve",[259]],
-      ["Manifold",[260]],
-      ["Fuel level",[261]],
-      ["Outside air",[262]],
-      ["Air flow",[263]],
-      ["Fuel trim short",[264]],
-      ["Fuel trim long",[265]],
-      ["Barometer",[266]],
-      ["Catalyst 1",[267]],
-      ["Catalyst 2",[268]],
-      ["Front lambda",[269,270]],
-      ["Front O2 current",[271]],
-      ["Rear O2",[272]],
-      ["Lambda target",[273]],
-      ["Absolute load",[274]],
-      ["Throttle relative",[275]],
-      ["Throttle B",[276]],
-      ["Pedal E",[277]],
-      ["Throttle actuator",[278]],
-      ["Evap purge",[279]],
-      ["Run time",[280]],
-      ["Distance with MIL",[281]],
-      ["Warm-ups since clear",[282]],
-      ["Distance since clear",[283]],
-      ["Time with MIL",[284]],
-      ["Time since clear",[285]],
+      ["Boost",[321,322,323,271]],
+      ["RPM",[272]],
+      ["Oil temp",[324,325,326,274]],
+      ["Coolant",[327,275]],
+      ["Intake air",[277]],
+      ["Load",[278]],
+      ["Pedal",[279]],
+      ["Battery",[280]],
+      ["Speed",[281]],
+      ["Fuel rate",[282]],
+      ["Ignition",[283]],
+      ["Fuel pressure",[284,285]],
+      ["Gearbox oil",[328]],
+      ["Gear",[329]],
+      ["Throttle valve",[294]],
+      ["Manifold",[295]],
+      ["Fuel level",[296]],
+      ["Outside air",[297]],
+      ["Air flow",[298]],
+      ["Fuel trim short",[299]],
+      ["Fuel trim long",[300]],
+      ["Barometer",[301]],
+      ["Catalyst 1",[302]],
+      ["Catalyst 2",[303]],
+      ["Front lambda",[304,305]],
+      ["Front O2 current",[306]],
+      ["Rear O2",[307]],
+      ["Lambda target",[308]],
+      ["Absolute load",[309]],
+      ["Throttle relative",[310]],
+      ["Throttle B",[311]],
+      ["Pedal E",[312]],
+      ["Throttle actuator",[313]],
+      ["Evap purge",[314]],
+      ["Run time",[315]],
+      ["Distance with MIL",[316]],
+      ["Warm-ups since clear",[317]],
+      ["Distance since clear",[318]],
+      ["Time with MIL",[319]],
+      ["Time since clear",[320]],
       ["Torque",[32,33,34,35,36,37,38,39,40]],
       ["Exhaust",[74]],
       ["Rear axle",[138,139]],
@@ -367,13 +370,14 @@ export const GAUGE_TABLE = {
       ["Motor speed",[192,193,194]],
       ["Motor temp",[195,196,197]],
       ["Oil pressure",[198,199]],
-      ["Tyre FL",[211,212,213,214]],
-      ["Tyre FR",[215,216,217,218]],
-      ["Tyre RL",[219,220,221,222]],
-      ["Tyre RR",[223,224,225,226]],
+      ["Oil pressure switch",[200,201,202,203]],
+      ["Tyre FL",[219,220,221,222]],
+      ["Tyre FR",[223,224,225,226]],
+      ["Tyre RL",[227,228,229,230]],
+      ["Tyre RR",[231,232,233,234]],
       ["Soot load",[]],
       ["AdBlue warning",[]],
-      ["Fuel in tank",[]],
+      ["Fuel in tank",[235]],
       ["Fuel trim short B2",[]],
       ["Fuel trim long B2",[]],
       ["VVT intake B1",[]],
@@ -385,59 +389,59 @@ export const GAUGE_TABLE = {
       ["Injector",[]],
       ["Lock-up",[]],
       ["Turbine speed",[]],
-      ["Wheel FL",[227]],
-      ["Wheel FR",[228]],
-      ["Wheel RL",[229]],
-      ["Wheel RR",[230]],
-      ["xDrive target",[231,232]],
-      ["Clutch pressure",[233]],
+      ["Wheel FL",[262]],
+      ["Wheel FR",[263]],
+      ["Wheel RL",[264]],
+      ["Wheel RR",[265]],
+      ["xDrive target",[266,267]],
+      ["Clutch pressure",[268]],
     ],
     porsche: [
-      ["Boost",[295,286,236]],
-      ["RPM",[237]],
-      ["Oil temp",[296,297,239]],
-      ["Coolant",[298,299,300,240]],
-      ["Intake air",[301,302,242]],
-      ["Load",[243]],
-      ["Pedal",[244]],
-      ["Battery",[245]],
-      ["Speed",[246]],
-      ["Fuel rate",[247]],
-      ["Ignition",[248]],
-      ["Fuel pressure",[249,250]],
-      ["Oil pressure",[303,304,305,306]],
-      ["Gearbox oil",[307,308,309]],
-      ["Gear",[310]],
-      ["Tyre FL",[311]],
-      ["Tyre FR",[312]],
-      ["Tyre RL",[313]],
-      ["Tyre RR",[314]],
-      ["Throttle valve",[259]],
-      ["Manifold",[260]],
-      ["Fuel level",[261]],
-      ["Outside air",[262]],
-      ["Air flow",[263]],
-      ["Fuel trim short",[264]],
-      ["Fuel trim long",[265]],
-      ["Barometer",[266]],
-      ["Catalyst 1",[267]],
-      ["Catalyst 2",[268]],
-      ["Front lambda",[269,270]],
-      ["Front O2 current",[271]],
-      ["Rear O2",[272]],
-      ["Lambda target",[273]],
-      ["Absolute load",[274]],
-      ["Throttle relative",[275]],
-      ["Throttle B",[276]],
-      ["Pedal E",[277]],
-      ["Throttle actuator",[278]],
-      ["Evap purge",[279]],
-      ["Run time",[280]],
-      ["Distance with MIL",[281]],
-      ["Warm-ups since clear",[282]],
-      ["Distance since clear",[283]],
-      ["Time with MIL",[284]],
-      ["Time since clear",[285]],
+      ["Boost",[330,321,271]],
+      ["RPM",[272]],
+      ["Oil temp",[331,332,274]],
+      ["Coolant",[333,334,335,275]],
+      ["Intake air",[336,337,277]],
+      ["Load",[278]],
+      ["Pedal",[279]],
+      ["Battery",[280]],
+      ["Speed",[281]],
+      ["Fuel rate",[282]],
+      ["Ignition",[283]],
+      ["Fuel pressure",[284,285]],
+      ["Oil pressure",[338,339,340,341]],
+      ["Gearbox oil",[342,343,344]],
+      ["Gear",[345]],
+      ["Tyre FL",[346]],
+      ["Tyre FR",[347]],
+      ["Tyre RL",[348]],
+      ["Tyre RR",[349]],
+      ["Throttle valve",[294]],
+      ["Manifold",[295]],
+      ["Fuel level",[296]],
+      ["Outside air",[297]],
+      ["Air flow",[298]],
+      ["Fuel trim short",[299]],
+      ["Fuel trim long",[300]],
+      ["Barometer",[301]],
+      ["Catalyst 1",[302]],
+      ["Catalyst 2",[303]],
+      ["Front lambda",[304,305]],
+      ["Front O2 current",[306]],
+      ["Rear O2",[307]],
+      ["Lambda target",[308]],
+      ["Absolute load",[309]],
+      ["Throttle relative",[310]],
+      ["Throttle B",[311]],
+      ["Pedal E",[312]],
+      ["Throttle actuator",[313]],
+      ["Evap purge",[314]],
+      ["Run time",[315]],
+      ["Distance with MIL",[316]],
+      ["Warm-ups since clear",[317]],
+      ["Distance since clear",[318]],
+      ["Time with MIL",[319]],
+      ["Time since clear",[320]],
       ["Torque",[32,33,34,35,36,37,38,39,40]],
       ["Exhaust",[74]],
       ["Rear axle",[138,139]],
@@ -468,9 +472,10 @@ export const GAUGE_TABLE = {
       ["Motor torque",[189,190,191]],
       ["Motor speed",[192,193,194]],
       ["Motor temp",[195,196,197]],
+      ["Oil pressure switch",[200,201,202,203]],
       ["Soot load",[]],
       ["AdBlue warning",[]],
-      ["Fuel in tank",[]],
+      ["Fuel in tank",[235]],
       ["Fuel trim short B2",[]],
       ["Fuel trim long B2",[]],
       ["VVT intake B1",[]],
@@ -482,55 +487,55 @@ export const GAUGE_TABLE = {
       ["Injector",[]],
       ["Lock-up",[]],
       ["Turbine speed",[]],
-      ["Wheel FL",[227]],
-      ["Wheel FR",[228]],
-      ["Wheel RL",[229]],
-      ["Wheel RR",[230]],
-      ["xDrive target",[231,232]],
-      ["Clutch pressure",[233]],
+      ["Wheel FL",[262]],
+      ["Wheel FR",[263]],
+      ["Wheel RL",[264]],
+      ["Wheel RR",[265]],
+      ["xDrive target",[266,267]],
+      ["Clutch pressure",[268]],
     ],
     toyota: [
-      ["Boost",[315,236]],
-      ["RPM",[316,237]],
-      ["Oil temp",[317,239]],
-      ["Coolant",[318,240]],
-      ["Intake air",[319,242]],
-      ["Load",[320,243]],
-      ["Pedal",[321,244]],
-      ["Battery",[322,245]],
-      ["Speed",[323,246]],
-      ["Fuel rate",[247]],
-      ["Ignition",[248]],
-      ["Fuel pressure",[249,250]],
-      ["Oil pressure",[324]],
-      ["Gearbox oil",[325]],
-      ["Gear",[326]],
-      ["Throttle valve",[259]],
-      ["Manifold",[260]],
-      ["Fuel level",[327,261]],
-      ["Outside air",[262]],
-      ["Air flow",[263]],
-      ["Fuel trim short",[264]],
-      ["Fuel trim long",[265]],
-      ["Barometer",[266]],
-      ["Catalyst 1",[267]],
-      ["Catalyst 2",[268]],
-      ["Front lambda",[269,270]],
-      ["Front O2 current",[271]],
-      ["Rear O2",[272]],
-      ["Lambda target",[273]],
-      ["Absolute load",[274]],
-      ["Throttle relative",[275]],
-      ["Throttle B",[276]],
-      ["Pedal E",[277]],
-      ["Throttle actuator",[278]],
-      ["Evap purge",[279]],
-      ["Run time",[280]],
-      ["Distance with MIL",[281]],
-      ["Warm-ups since clear",[282]],
-      ["Distance since clear",[283]],
-      ["Time with MIL",[284]],
-      ["Time since clear",[285]],
+      ["Boost",[350,271]],
+      ["RPM",[351,272]],
+      ["Oil temp",[352,274]],
+      ["Coolant",[353,275]],
+      ["Intake air",[354,277]],
+      ["Load",[355,278]],
+      ["Pedal",[356,279]],
+      ["Battery",[357,280]],
+      ["Speed",[358,281]],
+      ["Fuel rate",[282]],
+      ["Ignition",[283]],
+      ["Fuel pressure",[284,285]],
+      ["Oil pressure",[359]],
+      ["Gearbox oil",[360]],
+      ["Gear",[361]],
+      ["Throttle valve",[294]],
+      ["Manifold",[295]],
+      ["Fuel level",[362,296]],
+      ["Outside air",[297]],
+      ["Air flow",[298]],
+      ["Fuel trim short",[299]],
+      ["Fuel trim long",[300]],
+      ["Barometer",[301]],
+      ["Catalyst 1",[302]],
+      ["Catalyst 2",[303]],
+      ["Front lambda",[304,305]],
+      ["Front O2 current",[306]],
+      ["Rear O2",[307]],
+      ["Lambda target",[308]],
+      ["Absolute load",[309]],
+      ["Throttle relative",[310]],
+      ["Throttle B",[311]],
+      ["Pedal E",[312]],
+      ["Throttle actuator",[313]],
+      ["Evap purge",[314]],
+      ["Run time",[315]],
+      ["Distance with MIL",[316]],
+      ["Warm-ups since clear",[317]],
+      ["Distance since clear",[318]],
+      ["Time with MIL",[319]],
+      ["Time since clear",[320]],
       ["Torque",[32,33,34,35,36,37,38,39,40]],
       ["Exhaust",[74]],
       ["Rear axle",[138,139]],
@@ -561,13 +566,14 @@ export const GAUGE_TABLE = {
       ["Motor torque",[189,190,191]],
       ["Motor speed",[192,193,194]],
       ["Motor temp",[195,196,197]],
-      ["Tyre FL",[211,212,213,214]],
-      ["Tyre FR",[215,216,217,218]],
-      ["Tyre RL",[219,220,221,222]],
-      ["Tyre RR",[223,224,225,226]],
+      ["Oil pressure switch",[200,201,202,203]],
+      ["Tyre FL",[219,220,221,222]],
+      ["Tyre FR",[223,224,225,226]],
+      ["Tyre RL",[227,228,229,230]],
+      ["Tyre RR",[231,232,233,234]],
       ["Soot load",[]],
       ["AdBlue warning",[]],
-      ["Fuel in tank",[]],
+      ["Fuel in tank",[235]],
       ["Fuel trim short B2",[]],
       ["Fuel trim long B2",[]],
       ["VVT intake B1",[]],
@@ -579,52 +585,52 @@ export const GAUGE_TABLE = {
       ["Injector",[]],
       ["Lock-up",[]],
       ["Turbine speed",[]],
-      ["Wheel FL",[227]],
-      ["Wheel FR",[228]],
-      ["Wheel RL",[229]],
-      ["Wheel RR",[230]],
-      ["xDrive target",[231,232]],
-      ["Clutch pressure",[233]],
+      ["Wheel FL",[262]],
+      ["Wheel FR",[263]],
+      ["Wheel RL",[264]],
+      ["Wheel RR",[265]],
+      ["xDrive target",[266,267]],
+      ["Clutch pressure",[268]],
     ],
     mitsubishi: [
-      ["Boost",[236]],
-      ["RPM",[237]],
-      ["Oil temp",[239]],
-      ["Coolant",[240]],
-      ["Intake air",[242]],
-      ["Load",[243]],
-      ["Pedal",[244]],
-      ["Battery",[245]],
-      ["Speed",[246]],
-      ["Fuel rate",[247]],
-      ["Ignition",[248]],
-      ["Fuel pressure",[249,250]],
-      ["Throttle valve",[259]],
-      ["Manifold",[260]],
-      ["Fuel level",[261]],
-      ["Outside air",[262]],
-      ["Air flow",[263]],
-      ["Fuel trim short",[264]],
-      ["Fuel trim long",[265]],
-      ["Barometer",[266]],
-      ["Catalyst 1",[267]],
-      ["Catalyst 2",[268]],
-      ["Front lambda",[269,270]],
-      ["Front O2 current",[271]],
-      ["Rear O2",[272]],
-      ["Lambda target",[273]],
-      ["Absolute load",[274]],
-      ["Throttle relative",[275]],
-      ["Throttle B",[276]],
-      ["Pedal E",[277]],
-      ["Throttle actuator",[278]],
-      ["Evap purge",[279]],
-      ["Run time",[280]],
-      ["Distance with MIL",[281]],
-      ["Warm-ups since clear",[282]],
-      ["Distance since clear",[283]],
-      ["Time with MIL",[284]],
-      ["Time since clear",[285]],
+      ["Boost",[271]],
+      ["RPM",[272]],
+      ["Oil temp",[274]],
+      ["Coolant",[275]],
+      ["Intake air",[277]],
+      ["Load",[278]],
+      ["Pedal",[279]],
+      ["Battery",[280]],
+      ["Speed",[281]],
+      ["Fuel rate",[282]],
+      ["Ignition",[283]],
+      ["Fuel pressure",[284,285]],
+      ["Throttle valve",[294]],
+      ["Manifold",[295]],
+      ["Fuel level",[296]],
+      ["Outside air",[297]],
+      ["Air flow",[298]],
+      ["Fuel trim short",[299]],
+      ["Fuel trim long",[300]],
+      ["Barometer",[301]],
+      ["Catalyst 1",[302]],
+      ["Catalyst 2",[303]],
+      ["Front lambda",[304,305]],
+      ["Front O2 current",[306]],
+      ["Rear O2",[307]],
+      ["Lambda target",[308]],
+      ["Absolute load",[309]],
+      ["Throttle relative",[310]],
+      ["Throttle B",[311]],
+      ["Pedal E",[312]],
+      ["Throttle actuator",[313]],
+      ["Evap purge",[314]],
+      ["Run time",[315]],
+      ["Distance with MIL",[316]],
+      ["Warm-ups since clear",[317]],
+      ["Distance since clear",[318]],
+      ["Time with MIL",[319]],
+      ["Time since clear",[320]],
       ["Torque",[32,33,34,35,36,37,38,39,40]],
       ["Exhaust",[74]],
       ["Rear axle",[138,139]],
@@ -656,15 +662,16 @@ export const GAUGE_TABLE = {
       ["Motor speed",[192,193,194]],
       ["Motor temp",[195,196,197]],
       ["Oil pressure",[198,199]],
-      ["Gearbox oil",[200,201,202]],
-      ["Gear",[203,204,205,206,207,208,209,210]],
-      ["Tyre FL",[211,212,213,214]],
-      ["Tyre FR",[215,216,217,218]],
-      ["Tyre RL",[219,220,221,222]],
-      ["Tyre RR",[223,224,225,226]],
+      ["Oil pressure switch",[200,201,202,203]],
+      ["Gearbox oil",[204,205,206,207]],
+      ["Gear",[208,209,210,211,212,213,214,215,216,217,218]],
+      ["Tyre FL",[219,220,221,222]],
+      ["Tyre FR",[223,224,225,226]],
+      ["Tyre RL",[227,228,229,230]],
+      ["Tyre RR",[231,232,233,234]],
       ["Soot load",[]],
       ["AdBlue warning",[]],
-      ["Fuel in tank",[]],
+      ["Fuel in tank",[235]],
       ["Fuel trim short B2",[]],
       ["Fuel trim long B2",[]],
       ["VVT intake B1",[]],
@@ -676,52 +683,52 @@ export const GAUGE_TABLE = {
       ["Injector",[]],
       ["Lock-up",[]],
       ["Turbine speed",[]],
-      ["Wheel FL",[227]],
-      ["Wheel FR",[228]],
-      ["Wheel RL",[229]],
-      ["Wheel RR",[230]],
-      ["xDrive target",[231,232]],
-      ["Clutch pressure",[233]],
+      ["Wheel FL",[262]],
+      ["Wheel FR",[263]],
+      ["Wheel RL",[264]],
+      ["Wheel RR",[265]],
+      ["xDrive target",[266,267]],
+      ["Clutch pressure",[268]],
     ],
     other: [
-      ["Boost",[236]],
-      ["RPM",[237]],
-      ["Oil temp",[239]],
-      ["Coolant",[240]],
-      ["Intake air",[242]],
-      ["Load",[243]],
-      ["Pedal",[244]],
-      ["Battery",[245]],
-      ["Speed",[246]],
-      ["Fuel rate",[247]],
-      ["Ignition",[248]],
-      ["Fuel pressure",[249,250]],
-      ["Throttle valve",[259]],
-      ["Manifold",[260]],
-      ["Fuel level",[261]],
-      ["Outside air",[262]],
-      ["Air flow",[263]],
-      ["Fuel trim short",[264]],
-      ["Fuel trim long",[265]],
-      ["Barometer",[266]],
-      ["Catalyst 1",[267]],
-      ["Catalyst 2",[268]],
-      ["Front lambda",[269,270]],
-      ["Front O2 current",[271]],
-      ["Rear O2",[272]],
-      ["Lambda target",[273]],
-      ["Absolute load",[274]],
-      ["Throttle relative",[275]],
-      ["Throttle B",[276]],
-      ["Pedal E",[277]],
-      ["Throttle actuator",[278]],
-      ["Evap purge",[279]],
-      ["Run time",[280]],
-      ["Distance with MIL",[281]],
-      ["Warm-ups since clear",[282]],
-      ["Distance since clear",[283]],
-      ["Time with MIL",[284]],
-      ["Time since clear",[285]],
+      ["Boost",[271]],
+      ["RPM",[272]],
+      ["Oil temp",[274]],
+      ["Coolant",[275]],
+      ["Intake air",[277]],
+      ["Load",[278]],
+      ["Pedal",[279]],
+      ["Battery",[280]],
+      ["Speed",[281]],
+      ["Fuel rate",[282]],
+      ["Ignition",[283]],
+      ["Fuel pressure",[284,285]],
+      ["Throttle valve",[294]],
+      ["Manifold",[295]],
+      ["Fuel level",[296]],
+      ["Outside air",[297]],
+      ["Air flow",[298]],
+      ["Fuel trim short",[299]],
+      ["Fuel trim long",[300]],
+      ["Barometer",[301]],
+      ["Catalyst 1",[302]],
+      ["Catalyst 2",[303]],
+      ["Front lambda",[304,305]],
+      ["Front O2 current",[306]],
+      ["Rear O2",[307]],
+      ["Lambda target",[308]],
+      ["Absolute load",[309]],
+      ["Throttle relative",[310]],
+      ["Throttle B",[311]],
+      ["Pedal E",[312]],
+      ["Throttle actuator",[313]],
+      ["Evap purge",[314]],
+      ["Run time",[315]],
+      ["Distance with MIL",[316]],
+      ["Warm-ups since clear",[317]],
+      ["Distance since clear",[318]],
+      ["Time with MIL",[319]],
+      ["Time since clear",[320]],
       ["Torque",[32,33,34,35,36,37,38,39,40]],
       ["Exhaust",[74]],
       ["Rear axle",[138,139]],
@@ -753,15 +760,16 @@ export const GAUGE_TABLE = {
       ["Motor speed",[192,193,194]],
       ["Motor temp",[195,196,197]],
       ["Oil pressure",[198,199]],
-      ["Gearbox oil",[200,201,202]],
-      ["Gear",[203,204,205,206,207,208,209,210]],
-      ["Tyre FL",[211,212,213,214]],
-      ["Tyre FR",[215,216,217,218]],
-      ["Tyre RL",[219,220,221,222]],
-      ["Tyre RR",[223,224,225,226]],
+      ["Oil pressure switch",[200,201,202,203]],
+      ["Gearbox oil",[204,205,206,207]],
+      ["Gear",[208,209,210,211,212,213,214,215,216,217,218]],
+      ["Tyre FL",[219,220,221,222]],
+      ["Tyre FR",[223,224,225,226]],
+      ["Tyre RL",[227,228,229,230]],
+      ["Tyre RR",[231,232,233,234]],
       ["Soot load",[]],
       ["AdBlue warning",[]],
-      ["Fuel in tank",[]],
+      ["Fuel in tank",[235]],
       ["Fuel trim short B2",[]],
       ["Fuel trim long B2",[]],
       ["VVT intake B1",[]],
@@ -773,12 +781,12 @@ export const GAUGE_TABLE = {
       ["Injector",[]],
       ["Lock-up",[]],
       ["Turbine speed",[]],
-      ["Wheel FL",[227]],
-      ["Wheel FR",[228]],
-      ["Wheel RL",[229]],
-      ["Wheel RR",[230]],
-      ["xDrive target",[231,232]],
-      ["Clutch pressure",[233]],
+      ["Wheel FL",[262]],
+      ["Wheel FR",[263]],
+      ["Wheel RL",[264]],
+      ["Wheel RR",[265]],
+      ["xDrive target",[266,267]],
+      ["Clutch pressure",[268]],
     ],
   },
   sources: [
@@ -980,289 +988,185 @@ export const GAUGE_TABLE = {
     {"signals":["3A:DEA6"],"only":["EME_F18","EME_F45","EME_I01","EME_I12"],"expr":["*",["s16","3A:DEA6",0],0.0156]}, // 195
     {"signals":["3A:DEA6"],"only":["EME_F30","EME_G12"],"expr":["/",["s16","3A:DEA6",0],64]}, // 196
     {"signals":["1A:DEA6"],"only":["EME_I01"],"expr":["*",["s16","1A:DEA6",0],0.0156]}, // 197
-    {"signals":["12:4B5E","12:4CF0"],"only":["D70BX7A0","D72N47A0","D73N57E0","D75BX7A0","D83BX7C0"],"expr":["/",["-",["+",["*",["u","12:4B5E",0,2],1],0],["*",["u","12:4CF0",0,2],0.03051804]],1000]}, // 198
+    {"signals":["12:4B5E","12:4CF0"],"only":["D70BX7A0","D75BX7A0","D83BX7C0"],"expr":["/",["-",["+",["*",["u","12:4B5E",0,2],1],0],["*",["u","12:4CF0",0,2],0.03051804]],1000]}, // 198
     {"signals":["12:4436","12:4201"],"only":["DME8FF_R","DME_BX8","MEVD1724","MEVD1725","MEVD172Y","N63TU_R0","S55","S63TU_R0"],"expr":["/",["-",["+",["*",["u","12:4436",0,2],1],0],["*",["u","12:4201",0,2],0.0390625]],1000]}, // 199
-    {"signals":["18:DA12"],"only":["GKEB23TU","GKEG3HY","GKEHY23","GS100A","GSB231"],"expr":["-",["except",["egs","18:DA12"],[255,65535]],48]}, // 200
-    {"signals":["12:46F0"],"only":["D70BX7A0","D72N47A0","D73N57A0","D73N57E0","D75BX7A0","D83BX7C0"],"expr":["-",["except",["u","12:46F0",0,1],[255]],40]}, // 201
-    {"signals":["18:403D"],"only":["GSAW01"],"expr":["-",["except",["u","18:403D",0,1],[255]],40]}, // 202
-    {"signals":["18:DA2E"],"only":["GKEB23TU","GKEG3HY","GKEHY23","GS100A","GSB231"],"expr":["table",["egs","18:DA2E"],{"0":0,"1":1,"2":2,"3":3,"4":4,"5":5,"6":6,"7":7,"8":8,"9":9,"10":-1}]}, // 203
-    {"signals":["18:DA2E"],"only":["GSAW01"],"expr":["table",["egs","18:DA2E"],{"0":0,"1":1,"2":2,"3":3,"4":4,"5":5,"6":6,"7":7,"8":8,"10":-1,"11":-2}]}, // 204
-    {"signals":["18:DA2E"],"only":["GSAW02FH","GSAW02FP"],"expr":["table",["egs","18:DA2E"],{"0":-2,"1":-1,"2":0,"3":1,"4":2,"5":3,"6":4,"7":5,"8":6,"9":7,"10":8,"16":8}]}, // 205
-    {"signals":["12:4ACB"],"only":["D70BX7A0","D72N47A0","D73N57A0","D73N57E0","D75BX7A0","D83BX7C0"],"expr":["within",["u","12:4ACB",0,1],0,9]}, // 206
-    {"signals":["12:5940","12:5881"],"only":["DME8FF_R","DME_BX8","MEVD172Y","S55"],"expr":["or",["table",["u","12:5940",0,1],{"1":1,"2":2,"3":0,"4":3,"8":4,"12":0,"16":5,"32":6,"48":0,"64":-1,"65":0,"129":1,"130":2,"132":3,"136":4,"144":5,"160":6,"192":-1}],["table",["u","12:5881",0,1],{"0":0,"1":1,"2":2,"3":3,"4":4,"5":5,"6":6,"7":7,"8":8}]]}, // 207
-    {"signals":["12:5881"],"only":["DME8FF_R","DME_BX8","MEVD172","MEVD1724","MEVD1725","MEVD172Y","MSD85L6","MSD87","N55_ALP","N63TU_R0","S55","S63TU_R0"],"expr":["table",["u","12:5881",0,1],{"0":0,"1":1,"2":2,"3":3,"4":4,"5":5,"6":6,"7":7,"8":8}]}, // 208
-    {"signals":["12:4807","29:DBE4"],"only":["DME8FF_R"],"manualOnly":true,"expr":null}, // 209
-    {"signals":["12:F40C","29:DBE4"],"only":["DME8FF_R"],"manualOnly":true,"expr":null}, // 210
-    {"signals":["29:DC98","29:DC99","29:DC9A","29:DC9B"],"only":["DSC_G11","DSC_G20","DSC_G30N","IB_G05","IB_G2X","IB_G70","IB_I20"],"expr":["or",["or",["or",["*",["*",["table",["u","29:DC98",4,1],{"0":1}],["above",["except",["u","29:DC98",0,4],[0,4294967295]],0]],["within",["/",["except",["u","29:DC98",5,2],[0]],1000],0,6]],["*",["*",["table",["u","29:DC99",4,1],{"0":1}],["above",["except",["u","29:DC99",0,4],[0,4294967295]],0]],["within",["/",["except",["u","29:DC99",5,2],[0]],1000],0,6]]],["*",["*",["table",["u","29:DC9A",4,1],{"0":1}],["above",["except",["u","29:DC9A",0,4],[0,4294967295]],0]],["within",["/",["except",["u","29:DC9A",5,2],[0]],1000],0,6]]],["*",["*",["table",["u","29:DC9B",4,1],{"0":1}],["above",["except",["u","29:DC9B",0,4],[0,4294967295]],0]],["within",["/",["except",["u","29:DC9B",5,2],[0]],1000],0,6]]]}, // 211
-    {"signals":["29:DC98","29:DC99","29:DC9A","29:DC9B"],"only":["DSC_10","DSC_25","DSC_I1"],"expr":["or",["or",["or",["*",["*",["table",["u","29:DC98",4,1],{"0":1}],["above",["except",["u","29:DC98",0,4],[0,4294967295]],0]],["within",["/",["except",["+",["u","29:DC98",5,1],["*",["u","29:DC98",6,1],256]],[0]],1000],0,6]],["*",["*",["table",["u","29:DC99",4,1],{"0":1}],["above",["except",["u","29:DC99",0,4],[0,4294967295]],0]],["within",["/",["except",["+",["u","29:DC99",5,1],["*",["u","29:DC99",6,1],256]],[0]],1000],0,6]]],["*",["*",["table",["u","29:DC9A",4,1],{"0":1}],["above",["except",["u","29:DC9A",0,4],[0,4294967295]],0]],["within",["/",["except",["+",["u","29:DC9A",5,1],["*",["u","29:DC9A",6,1],256]],[0]],1000],0,6]]],["*",["*",["table",["u","29:DC9B",4,1],{"0":1}],["above",["except",["u","29:DC9B",0,4],[0,4294967295]],0]],["within",["/",["except",["+",["u","29:DC9B",5,1],["*",["u","29:DC9B",6,1],256]],[0]],1000],0,6]]]}, // 212
-    {"signals":["20:DCC1","20:DCC2","20:DCC3","20:DCC4"],"only":["RDC_01","RDC_03"],"expr":["or",["or",["or",["*",["*",["table",["u","20:DCC1",4,1],{"0":1}],["above",["except",["u","20:DCC1",0,4],[0,4294967295]],0]],["within",["/",["except",["u","20:DCC1",5,2],[0]],1000],0,6]],["*",["*",["table",["u","20:DCC2",4,1],{"0":1}],["above",["except",["u","20:DCC2",0,4],[0,4294967295]],0]],["within",["/",["except",["u","20:DCC2",5,2],[0]],1000],0,6]]],["*",["*",["table",["u","20:DCC3",4,1],{"0":1}],["above",["except",["u","20:DCC3",0,4],[0,4294967295]],0]],["within",["/",["except",["u","20:DCC3",5,2],[0]],1000],0,6]]],["*",["*",["table",["u","20:DCC4",4,1],{"0":1}],["above",["except",["u","20:DCC4",0,4],[0,4294967295]],0]],["within",["/",["except",["u","20:DCC4",5,2],[0]],1000],0,6]]]}, // 213
-    {"signals":["20:DCD5","20:DCD6","20:DCD7","20:DCD8"],"only":["RDCUDS"],"expr":["or",["or",["or",["*",["*",["table",["u","20:DCD5",4,1],{"0":1}],["above",["except",["u","20:DCD5",0,4],[0,4294967295]],0]],["within",["/",["except",["u","20:DCD5",5,2],[0]],1000],0,6]],["*",["*",["table",["u","20:DCD6",4,1],{"0":1}],["above",["except",["u","20:DCD6",0,4],[0,4294967295]],0]],["within",["/",["except",["u","20:DCD6",5,2],[0]],1000],0,6]]],["*",["*",["table",["u","20:DCD7",4,1],{"0":1}],["above",["except",["u","20:DCD7",0,4],[0,4294967295]],0]],["within",["/",["except",["u","20:DCD7",5,2],[0]],1000],0,6]]],["*",["*",["table",["u","20:DCD8",4,1],{"0":1}],["above",["except",["u","20:DCD8",0,4],[0,4294967295]],0]],["within",["/",["except",["u","20:DCD8",5,2],[0]],1000],0,6]]]}, // 214
-    {"signals":["29:DC98","29:DC99","29:DC9A","29:DC9B"],"only":["DSC_G11","DSC_G20","DSC_G30N","IB_G05","IB_G2X","IB_G70","IB_I20"],"expr":["or",["or",["or",["*",["*",["table",["u","29:DC98",4,1],{"1":1}],["above",["except",["u","29:DC98",0,4],[0,4294967295]],0]],["within",["/",["except",["u","29:DC98",5,2],[0]],1000],0,6]],["*",["*",["table",["u","29:DC99",4,1],{"1":1}],["above",["except",["u","29:DC99",0,4],[0,4294967295]],0]],["within",["/",["except",["u","29:DC99",5,2],[0]],1000],0,6]]],["*",["*",["table",["u","29:DC9A",4,1],{"1":1}],["above",["except",["u","29:DC9A",0,4],[0,4294967295]],0]],["within",["/",["except",["u","29:DC9A",5,2],[0]],1000],0,6]]],["*",["*",["table",["u","29:DC9B",4,1],{"1":1}],["above",["except",["u","29:DC9B",0,4],[0,4294967295]],0]],["within",["/",["except",["u","29:DC9B",5,2],[0]],1000],0,6]]]}, // 215
-    {"signals":["29:DC98","29:DC99","29:DC9A","29:DC9B"],"only":["DSC_10","DSC_25","DSC_I1"],"expr":["or",["or",["or",["*",["*",["table",["u","29:DC98",4,1],{"1":1}],["above",["except",["u","29:DC98",0,4],[0,4294967295]],0]],["within",["/",["except",["+",["u","29:DC98",5,1],["*",["u","29:DC98",6,1],256]],[0]],1000],0,6]],["*",["*",["table",["u","29:DC99",4,1],{"1":1}],["above",["except",["u","29:DC99",0,4],[0,4294967295]],0]],["within",["/",["except",["+",["u","29:DC99",5,1],["*",["u","29:DC99",6,1],256]],[0]],1000],0,6]]],["*",["*",["table",["u","29:DC9A",4,1],{"1":1}],["above",["except",["u","29:DC9A",0,4],[0,4294967295]],0]],["within",["/",["except",["+",["u","29:DC9A",5,1],["*",["u","29:DC9A",6,1],256]],[0]],1000],0,6]]],["*",["*",["table",["u","29:DC9B",4,1],{"1":1}],["above",["except",["u","29:DC9B",0,4],[0,4294967295]],0]],["within",["/",["except",["+",["u","29:DC9B",5,1],["*",["u","29:DC9B",6,1],256]],[0]],1000],0,6]]]}, // 216
-    {"signals":["20:DCC1","20:DCC2","20:DCC3","20:DCC4"],"only":["RDC_01","RDC_03"],"expr":["or",["or",["or",["*",["*",["table",["u","20:DCC1",4,1],{"1":1}],["above",["except",["u","20:DCC1",0,4],[0,4294967295]],0]],["within",["/",["except",["u","20:DCC1",5,2],[0]],1000],0,6]],["*",["*",["table",["u","20:DCC2",4,1],{"1":1}],["above",["except",["u","20:DCC2",0,4],[0,4294967295]],0]],["within",["/",["except",["u","20:DCC2",5,2],[0]],1000],0,6]]],["*",["*",["table",["u","20:DCC3",4,1],{"1":1}],["above",["except",["u","20:DCC3",0,4],[0,4294967295]],0]],["within",["/",["except",["u","20:DCC3",5,2],[0]],1000],0,6]]],["*",["*",["table",["u","20:DCC4",4,1],{"1":1}],["above",["except",["u","20:DCC4",0,4],[0,4294967295]],0]],["within",["/",["except",["u","20:DCC4",5,2],[0]],1000],0,6]]]}, // 217
-    {"signals":["20:DCD5","20:DCD6","20:DCD7","20:DCD8"],"only":["RDCUDS"],"expr":["or",["or",["or",["*",["*",["table",["u","20:DCD5",4,1],{"1":1}],["above",["except",["u","20:DCD5",0,4],[0,4294967295]],0]],["within",["/",["except",["u","20:DCD5",5,2],[0]],1000],0,6]],["*",["*",["table",["u","20:DCD6",4,1],{"1":1}],["above",["except",["u","20:DCD6",0,4],[0,4294967295]],0]],["within",["/",["except",["u","20:DCD6",5,2],[0]],1000],0,6]]],["*",["*",["table",["u","20:DCD7",4,1],{"1":1}],["above",["except",["u","20:DCD7",0,4],[0,4294967295]],0]],["within",["/",["except",["u","20:DCD7",5,2],[0]],1000],0,6]]],["*",["*",["table",["u","20:DCD8",4,1],{"1":1}],["above",["except",["u","20:DCD8",0,4],[0,4294967295]],0]],["within",["/",["except",["u","20:DCD8",5,2],[0]],1000],0,6]]]}, // 218
-    {"signals":["29:DC98","29:DC99","29:DC9A","29:DC9B"],"only":["DSC_G11","DSC_G20","DSC_G30N","IB_G05","IB_G2X","IB_G70","IB_I20"],"expr":["or",["or",["or",["*",["*",["table",["u","29:DC98",4,1],{"2":1}],["above",["except",["u","29:DC98",0,4],[0,4294967295]],0]],["within",["/",["except",["u","29:DC98",5,2],[0]],1000],0,6]],["*",["*",["table",["u","29:DC99",4,1],{"2":1}],["above",["except",["u","29:DC99",0,4],[0,4294967295]],0]],["within",["/",["except",["u","29:DC99",5,2],[0]],1000],0,6]]],["*",["*",["table",["u","29:DC9A",4,1],{"2":1}],["above",["except",["u","29:DC9A",0,4],[0,4294967295]],0]],["within",["/",["except",["u","29:DC9A",5,2],[0]],1000],0,6]]],["*",["*",["table",["u","29:DC9B",4,1],{"2":1}],["above",["except",["u","29:DC9B",0,4],[0,4294967295]],0]],["within",["/",["except",["u","29:DC9B",5,2],[0]],1000],0,6]]]}, // 219
-    {"signals":["29:DC98","29:DC99","29:DC9A","29:DC9B"],"only":["DSC_10","DSC_25","DSC_I1"],"expr":["or",["or",["or",["*",["*",["table",["u","29:DC98",4,1],{"2":1}],["above",["except",["u","29:DC98",0,4],[0,4294967295]],0]],["within",["/",["except",["+",["u","29:DC98",5,1],["*",["u","29:DC98",6,1],256]],[0]],1000],0,6]],["*",["*",["table",["u","29:DC99",4,1],{"2":1}],["above",["except",["u","29:DC99",0,4],[0,4294967295]],0]],["within",["/",["except",["+",["u","29:DC99",5,1],["*",["u","29:DC99",6,1],256]],[0]],1000],0,6]]],["*",["*",["table",["u","29:DC9A",4,1],{"2":1}],["above",["except",["u","29:DC9A",0,4],[0,4294967295]],0]],["within",["/",["except",["+",["u","29:DC9A",5,1],["*",["u","29:DC9A",6,1],256]],[0]],1000],0,6]]],["*",["*",["table",["u","29:DC9B",4,1],{"2":1}],["above",["except",["u","29:DC9B",0,4],[0,4294967295]],0]],["within",["/",["except",["+",["u","29:DC9B",5,1],["*",["u","29:DC9B",6,1],256]],[0]],1000],0,6]]]}, // 220
-    {"signals":["20:DCC1","20:DCC2","20:DCC3","20:DCC4"],"only":["RDC_01","RDC_03"],"expr":["or",["or",["or",["*",["*",["table",["u","20:DCC1",4,1],{"2":1}],["above",["except",["u","20:DCC1",0,4],[0,4294967295]],0]],["within",["/",["except",["u","20:DCC1",5,2],[0]],1000],0,6]],["*",["*",["table",["u","20:DCC2",4,1],{"2":1}],["above",["except",["u","20:DCC2",0,4],[0,4294967295]],0]],["within",["/",["except",["u","20:DCC2",5,2],[0]],1000],0,6]]],["*",["*",["table",["u","20:DCC3",4,1],{"2":1}],["above",["except",["u","20:DCC3",0,4],[0,4294967295]],0]],["within",["/",["except",["u","20:DCC3",5,2],[0]],1000],0,6]]],["*",["*",["table",["u","20:DCC4",4,1],{"2":1}],["above",["except",["u","20:DCC4",0,4],[0,4294967295]],0]],["within",["/",["except",["u","20:DCC4",5,2],[0]],1000],0,6]]]}, // 221
-    {"signals":["20:DCD5","20:DCD6","20:DCD7","20:DCD8"],"only":["RDCUDS"],"expr":["or",["or",["or",["*",["*",["table",["u","20:DCD5",4,1],{"2":1}],["above",["except",["u","20:DCD5",0,4],[0,4294967295]],0]],["within",["/",["except",["u","20:DCD5",5,2],[0]],1000],0,6]],["*",["*",["table",["u","20:DCD6",4,1],{"2":1}],["above",["except",["u","20:DCD6",0,4],[0,4294967295]],0]],["within",["/",["except",["u","20:DCD6",5,2],[0]],1000],0,6]]],["*",["*",["table",["u","20:DCD7",4,1],{"2":1}],["above",["except",["u","20:DCD7",0,4],[0,4294967295]],0]],["within",["/",["except",["u","20:DCD7",5,2],[0]],1000],0,6]]],["*",["*",["table",["u","20:DCD8",4,1],{"2":1}],["above",["except",["u","20:DCD8",0,4],[0,4294967295]],0]],["within",["/",["except",["u","20:DCD8",5,2],[0]],1000],0,6]]]}, // 222
-    {"signals":["29:DC98","29:DC99","29:DC9A","29:DC9B"],"only":["DSC_G11","DSC_G20","DSC_G30N","IB_G05","IB_G2X","IB_G70","IB_I20"],"expr":["or",["or",["or",["*",["*",["table",["u","29:DC98",4,1],{"3":1}],["above",["except",["u","29:DC98",0,4],[0,4294967295]],0]],["within",["/",["except",["u","29:DC98",5,2],[0]],1000],0,6]],["*",["*",["table",["u","29:DC99",4,1],{"3":1}],["above",["except",["u","29:DC99",0,4],[0,4294967295]],0]],["within",["/",["except",["u","29:DC99",5,2],[0]],1000],0,6]]],["*",["*",["table",["u","29:DC9A",4,1],{"3":1}],["above",["except",["u","29:DC9A",0,4],[0,4294967295]],0]],["within",["/",["except",["u","29:DC9A",5,2],[0]],1000],0,6]]],["*",["*",["table",["u","29:DC9B",4,1],{"3":1}],["above",["except",["u","29:DC9B",0,4],[0,4294967295]],0]],["within",["/",["except",["u","29:DC9B",5,2],[0]],1000],0,6]]]}, // 223
-    {"signals":["29:DC98","29:DC99","29:DC9A","29:DC9B"],"only":["DSC_10","DSC_25","DSC_I1"],"expr":["or",["or",["or",["*",["*",["table",["u","29:DC98",4,1],{"3":1}],["above",["except",["u","29:DC98",0,4],[0,4294967295]],0]],["within",["/",["except",["+",["u","29:DC98",5,1],["*",["u","29:DC98",6,1],256]],[0]],1000],0,6]],["*",["*",["table",["u","29:DC99",4,1],{"3":1}],["above",["except",["u","29:DC99",0,4],[0,4294967295]],0]],["within",["/",["except",["+",["u","29:DC99",5,1],["*",["u","29:DC99",6,1],256]],[0]],1000],0,6]]],["*",["*",["table",["u","29:DC9A",4,1],{"3":1}],["above",["except",["u","29:DC9A",0,4],[0,4294967295]],0]],["within",["/",["except",["+",["u","29:DC9A",5,1],["*",["u","29:DC9A",6,1],256]],[0]],1000],0,6]]],["*",["*",["table",["u","29:DC9B",4,1],{"3":1}],["above",["except",["u","29:DC9B",0,4],[0,4294967295]],0]],["within",["/",["except",["+",["u","29:DC9B",5,1],["*",["u","29:DC9B",6,1],256]],[0]],1000],0,6]]]}, // 224
-    {"signals":["20:DCC1","20:DCC2","20:DCC3","20:DCC4"],"only":["RDC_01","RDC_03"],"expr":["or",["or",["or",["*",["*",["table",["u","20:DCC1",4,1],{"3":1}],["above",["except",["u","20:DCC1",0,4],[0,4294967295]],0]],["within",["/",["except",["u","20:DCC1",5,2],[0]],1000],0,6]],["*",["*",["table",["u","20:DCC2",4,1],{"3":1}],["above",["except",["u","20:DCC2",0,4],[0,4294967295]],0]],["within",["/",["except",["u","20:DCC2",5,2],[0]],1000],0,6]]],["*",["*",["table",["u","20:DCC3",4,1],{"3":1}],["above",["except",["u","20:DCC3",0,4],[0,4294967295]],0]],["within",["/",["except",["u","20:DCC3",5,2],[0]],1000],0,6]]],["*",["*",["table",["u","20:DCC4",4,1],{"3":1}],["above",["except",["u","20:DCC4",0,4],[0,4294967295]],0]],["within",["/",["except",["u","20:DCC4",5,2],[0]],1000],0,6]]]}, // 225
-    {"signals":["20:DCD5","20:DCD6","20:DCD7","20:DCD8"],"only":["RDCUDS"],"expr":["or",["or",["or",["*",["*",["table",["u","20:DCD5",4,1],{"3":1}],["above",["except",["u","20:DCD5",0,4],[0,4294967295]],0]],["within",["/",["except",["u","20:DCD5",5,2],[0]],1000],0,6]],["*",["*",["table",["u","20:DCD6",4,1],{"3":1}],["above",["except",["u","20:DCD6",0,4],[0,4294967295]],0]],["within",["/",["except",["u","20:DCD6",5,2],[0]],1000],0,6]]],["*",["*",["table",["u","20:DCD7",4,1],{"3":1}],["above",["except",["u","20:DCD7",0,4],[0,4294967295]],0]],["within",["/",["except",["u","20:DCD7",5,2],[0]],1000],0,6]]],["*",["*",["table",["u","20:DCD8",4,1],{"3":1}],["above",["except",["u","20:DCD8",0,4],[0,4294967295]],0]],["within",["/",["except",["u","20:DCD8",5,2],[0]],1000],0,6]]]}, // 226
-    {"signals":["29:DBE4"],"expr":["/",["s16","29:DBE4",0],100]}, // 227
-    {"signals":["29:DBE4"],"expr":["/",["s16","29:DBE4",2],100]}, // 228
-    {"signals":["29:DBE4"],"expr":["/",["s16","29:DBE4",4],100]}, // 229
-    {"signals":["29:DBE4"],"expr":["/",["s16","29:DBE4",6],100]}, // 230
-    {"signals":["19:DB31"],"only":["?","LMV_F45"],"expr":["+",["*",["u","19:DB31",0,2],1],0]}, // 231
-    {"signals":["19:4002"],"only":["LMV_01"],"expr":["+",["*",["u","19:4002",0,2],1],-2500]}, // 232
-    {"signals":["19:4019"],"only":["?","LMV_F45"],"expr":["s16","19:4019",0]}, // 233
-    {"signals":["7E0>7E8:033E","7E0>7E8:F433"],"expr":["-",["*",["u","7E0>7E8:033E",0,2],7.628543796188e-05],["/",["u","7E0>7E8:F433",0,1],100]]}, // 234
-    {"signals":["7E0>7E8:1440"],"expr":["+",["*",["s16","7E0>7E8:1440",0],0.0689476],0]}, // 235
-    {"signals":["7E0>7E8:F40B","7E0>7E8:F433"],"expr":["-",["*",["u","7E0>7E8:F40B",0,1],0.01],["/",["u","7E0>7E8:F433",0,1],100]]}, // 236
-    {"signals":["7E0>7E8:F40C"],"expr":["+",["*",["u","7E0>7E8:F40C",0,2],0.25],0]}, // 237
-    {"signals":["7E0>7E8:1310"],"expr":["+",["*",["u","7E0>7E8:1310",0,2],0.01],-40]}, // 238
-    {"signals":["7E0>7E8:F45C"],"expr":["+",["*",["u","7E0>7E8:F45C",0,1],1],-40]}, // 239
-    {"signals":["7E0>7E8:F405"],"expr":["+",["*",["u","7E0>7E8:F405",0,1],1],-40]}, // 240
-    {"signals":["7E0>7E8:0461"],"expr":["+",["*",["s16","7E0>7E8:0461",0],0.015625],-40]}, // 241
-    {"signals":["7E0>7E8:F40F"],"expr":["+",["*",["u","7E0>7E8:F40F",0,1],1],-40]}, // 242
-    {"signals":["7E0>7E8:F404"],"expr":["+",["*",["u","7E0>7E8:F404",0,1],0.39215686274509803],0]}, // 243
-    {"signals":["7E0>7E8:F449"],"expr":["+",["*",["u","7E0>7E8:F449",0,1],0.39215686274509803],0]}, // 244
-    {"signals":["7E0>7E8:F442"],"expr":["+",["*",["u","7E0>7E8:F442",0,2],0.001],0]}, // 245
-    {"signals":["7E0>7E8:F40D"],"expr":["except",["u","7E0>7E8:F40D",0,1],[255]]}, // 246
-    {"signals":["7E0>7E8:F45E"],"expr":["+",["*",["u","7E0>7E8:F45E",0,2],0.05],0]}, // 247
-    {"signals":["7E0>7E8:F40E"],"expr":["+",["*",["u","7E0>7E8:F40E",0,1],0.5],-64]}, // 248
-    {"signals":["7E0>7E8:F40A"],"expr":["+",["*",["u","7E0>7E8:F40A",0,1],0.03],0]}, // 249
-    {"signals":["7E0>7E8:F423"],"expr":["+",["*",["u","7E0>7E8:F423",0,2],0.1],0]}, // 250
-    {"signals":["7E0>7E8:0415"],"expr":["+",["*",["s16","7E0>7E8:0415",0],0.01],0]}, // 251
-    {"signals":["7E0>7E8:1E1C"],"expr":["+",["*",["s16","7E0>7E8:1E1C",0],0.0625],0]}, // 252
-    {"signals":["7E0>7E8:1674"],"expr":["+",["*",["u","7E0>7E8:1674",0,2],0.06944444444444445],-17.77777777777778]}, // 253
-    {"signals":["7E0>7E8:1E12"],"expr":["+",["*",["u","7E0>7E8:1E12",0,1],1],0]}, // 254
-    {"signals":["726>72E:2813"],"expr":["+",["*",["u","726>72E:2813",0,2],0.00344738],0]}, // 255
-    {"signals":["726>72E:2814"],"expr":["+",["*",["u","726>72E:2814",0,2],0.00344738],0]}, // 256
-    {"signals":["726>72E:2816"],"expr":["+",["*",["u","726>72E:2816",0,2],0.00344738],0]}, // 257
-    {"signals":["726>72E:2815"],"expr":["+",["*",["u","726>72E:2815",0,2],0.00344738],0]}, // 258
-    {"signals":["7E0>7E8:F411"],"expr":["+",["*",["u","7E0>7E8:F411",0,1],0.39215686274509803],0]}, // 259
-    {"signals":["7E0>7E8:F40B"],"expr":["+",["*",["u","7E0>7E8:F40B",0,1],1],0]}, // 260
-    {"signals":["7E0>7E8:F42F"],"expr":["+",["*",["u","7E0>7E8:F42F",0,1],0.39215686274509803],0]}, // 261
-    {"signals":["7E0>7E8:F446"],"expr":["+",["*",["u","7E0>7E8:F446",0,1],1],-40]}, // 262
-    {"signals":["7E0>7E8:F410"],"expr":["+",["*",["u","7E0>7E8:F410",0,2],0.01],0]}, // 263
-    {"signals":["7E0>7E8:F406"],"expr":["+",["*",["u","7E0>7E8:F406",0,1],0.78125],-100]}, // 264
-    {"signals":["7E0>7E8:F407"],"expr":["+",["*",["u","7E0>7E8:F407",0,1],0.78125],-100]}, // 265
-    {"signals":["7E0>7E8:F433"],"expr":["+",["*",["u","7E0>7E8:F433",0,1],1],0]}, // 266
-    {"signals":["7E0>7E8:F43C"],"expr":["+",["*",["u","7E0>7E8:F43C",0,2],0.1],-40]}, // 267
-    {"signals":["7E0>7E8:F43E"],"expr":["+",["*",["u","7E0>7E8:F43E",0,2],0.1],-40]}, // 268
-    {"signals":["7E0>7E8:F424"],"expr":["+",["*",["u","7E0>7E8:F424",0,2],3.0517578125e-05],0]}, // 269
-    {"signals":["7E0>7E8:F434"],"expr":["+",["*",["u","7E0>7E8:F434",0,2],3.0517578125e-05],0]}, // 270
-    {"signals":["7E0>7E8:F434"],"expr":["+",["*",["u","7E0>7E8:F434",2,2],0.00390625],-128]}, // 271
-    {"signals":["7E0>7E8:F415"],"expr":["+",["*",["u","7E0>7E8:F415",0,1],0.005],0]}, // 272
-    {"signals":["7E0>7E8:F444"],"expr":["+",["*",["u","7E0>7E8:F444",0,2],3.0517578125e-05],0]}, // 273
-    {"signals":["7E0>7E8:F443"],"expr":["+",["*",["u","7E0>7E8:F443",0,2],0.39215686274509803],0]}, // 274
-    {"signals":["7E0>7E8:F445"],"expr":["+",["*",["u","7E0>7E8:F445",0,1],0.39215686274509803],0]}, // 275
-    {"signals":["7E0>7E8:F447"],"expr":["+",["*",["u","7E0>7E8:F447",0,1],0.39215686274509803],0]}, // 276
-    {"signals":["7E0>7E8:F44A"],"expr":["+",["*",["u","7E0>7E8:F44A",0,1],0.39215686274509803],0]}, // 277
-    {"signals":["7E0>7E8:F44C"],"expr":["+",["*",["u","7E0>7E8:F44C",0,1],0.39215686274509803],0]}, // 278
-    {"signals":["7E0>7E8:F42E"],"expr":["+",["*",["u","7E0>7E8:F42E",0,1],0.39215686274509803],0]}, // 279
-    {"signals":["7E0>7E8:F41F"],"expr":["+",["*",["u","7E0>7E8:F41F",0,2],1],0]}, // 280
-    {"signals":["7E0>7E8:F421"],"expr":["+",["*",["u","7E0>7E8:F421",0,2],1],0]}, // 281
-    {"signals":["7E0>7E8:F430"],"expr":["+",["*",["u","7E0>7E8:F430",0,1],1],0]}, // 282
-    {"signals":["7E0>7E8:F431"],"expr":["+",["*",["u","7E0>7E8:F431",0,2],1],0]}, // 283
-    {"signals":["7E0>7E8:F44D"],"expr":["+",["*",["u","7E0>7E8:F44D",0,2],1],0]}, // 284
-    {"signals":["7E0>7E8:F44E"],"expr":["+",["*",["u","7E0>7E8:F44E",0,2],1],0]}, // 285
-    {"signals":["7E0>7E8:11F0","7E0>7E8:F433"],"expr":["-",["*",["u","7E0>7E8:11F0",0,2],7.8125e-05],["/",["u","7E0>7E8:F433",0,1],100]]}, // 286
-    {"signals":["7E0>7E8:202A","7E0>7E8:F433"],"expr":["-",["*",["u","7E0>7E8:202A",0,2],8e-05],["/",["u","7E0>7E8:F433",0,1],100]]}, // 287
-    {"signals":["7E0>7E8:1057","7E0>7E8:F433"],"expr":["-",["*",["u","7E0>7E8:1057",0,2],0.001],["/",["u","7E0>7E8:F433",0,1],100]]}, // 288
-    {"signals":["7E0>7E8:1632"],"expr":["+",["*",["u","7E0>7E8:1632",0,2],0.1],-273.1]}, // 289
-    {"signals":["7E0>7E8:11BE"],"expr":["+",["*",["u","7E0>7E8:11BE",0,2],0.1],-273.1]}, // 290
-    {"signals":["7E0>7E8:1102"],"expr":["+",["*",["u","7E0>7E8:1102",0,1],1],-40]}, // 291
-    {"signals":["7E0>7E8:1135"],"expr":["+",["*",["u","7E0>7E8:1135",0,2],0.1],-273.1]}, // 292
-    {"signals":["7E1>7E9:2104"],"expr":["+",["*",["u","7E1>7E9:2104",0,1],1],-40]}, // 293
-    {"signals":["7E1>7E9:210F"],"expr":["+",["*",["u","7E1>7E9:210F",0,1],1],-2]}, // 294
-    {"signals":["7E0>7E8:202A","7E0>7E8:F433"],"expr":["-",["*",["u","7E0>7E8:202A",0,2],7.8125e-05],["/",["u","7E0>7E8:F433",0,1],100]]}, // 295
-    {"signals":["7E0>7E8:202F"],"expr":["+",["*",["s16","7E0>7E8:202F",0],0.1],-273.14]}, // 296
-    {"signals":["7E0>7E8:11BD"],"expr":["+",["*",["s16","7E0>7E8:11BD",0],0.1],-273.14]}, // 297
-    {"signals":["7E0>7E8:0A75"],"expr":["+",["*",["s16","7E0>7E8:0A75",0],0.1],-273.14]}, // 298
-    {"signals":["7E0>7E8:4490"],"expr":["+",["*",["s16","7E0>7E8:4490",0],0.1],-273.14]}, // 299
-    {"signals":["7E0>7E8:1063"],"expr":["+",["*",["s16","7E0>7E8:1063",0],0.1],-273.14]}, // 300
-    {"signals":["7E0>7E8:3E64"],"expr":["+",["*",["u","7E0>7E8:3E64",0,1],0.75],-48]}, // 301
-    {"signals":["7E0>7E8:149E"],"expr":["+",["*",["u","7E0>7E8:149E",0,1],0.75],-48]}, // 302
-    {"signals":["7E0>7E8:0677"],"expr":["+",["*",["s16","7E0>7E8:0677",0],0.001],0]}, // 303
-    {"signals":["7E0>7E8:1033"],"expr":["+",["*",["s16","7E0>7E8:1033",0],0.001],0]}, // 304
-    {"signals":["7E0>7E8:381D","7E0>7E8:F433"],"expr":["-",["*",["u","7E0>7E8:381D",0,2],0.001],["/",["u","7E0>7E8:F433",0,1],100]]}, // 305
-    {"signals":["7E0>7E8:1032","7E0>7E8:F433"],"expr":["-",["*",["u","7E0>7E8:1032",0,2],0.001],["/",["u","7E0>7E8:F433",0,1],100]]}, // 306
-    {"signals":["7E1>7E9:1000"],"expr":["+",["*",["u","7E1>7E9:1000",0,1],1],-40]}, // 307
-    {"signals":["7E0>7E8:2C6E"],"expr":["+",["*",["s16","7E0>7E8:2C6E",0],0.1],-273.14]}, // 308
-    {"signals":["7E0>7E8:1035"],"expr":["+",["*",["s16","7E0>7E8:1035",0],0.1],-273.14]}, // 309
-    {"signals":["7E1>7E9:108C"],"expr":["table",["and",["u","7E1>7E9:108C",0,1],15],{"0":0,"1":1,"2":2,"3":3,"4":4,"5":5,"6":6,"7":7,"8":8,"9":9,"10":10,"12":-1,"13":-1,"14":-1,"15":-1}]}, // 310
-    {"signals":["70B>775:4E9C"],"expr":["*",["within",["u","70B>775:4E9C",0,1],null,248],0.025]}, // 311
-    {"signals":["70B>775:4E9D"],"expr":["*",["within",["u","70B>775:4E9D",0,1],null,248],0.025]}, // 312
-    {"signals":["70B>775:4E9E"],"expr":["*",["within",["u","70B>775:4E9E",0,1],null,248],0.025]}, // 313
-    {"signals":["70B>775:4E9F"],"expr":["*",["within",["u","70B>775:4E9F",0,1],null,248],0.025]}, // 314
-    {"signals":["700>708:1F87","700>708:1F33"],"expr":["-",["/",["u","700>708:1F87",1,2],3200],["/",["u","700>708:1F33",0,1],100]]}, // 315
-    {"signals":["700>708:1F0C"],"expr":["+",["*",["u","700>708:1F0C",0,2],0.25],0]}, // 316
-    {"signals":["700>708:1F5C"],"expr":["+",["*",["u","700>708:1F5C",0,1],1],-40]}, // 317
-    {"signals":["700>708:1F05"],"expr":["+",["*",["u","700>708:1F05",0,1],1],-40]}, // 318
-    {"signals":["700>708:1F0F"],"expr":["+",["*",["u","700>708:1F0F",0,1],1],-40]}, // 319
-    {"signals":["700>708:1F04"],"expr":["+",["*",["u","700>708:1F04",0,1],0.39215686274509803],0]}, // 320
-    {"signals":["700>708:1149"],"expr":["+",["*",["u","700>708:1149",0,1],0.39215686274509803],0]}, // 321
-    {"signals":["700>708:1F42"],"expr":["+",["*",["u","700>708:1F42",0,2],0.001],0]}, // 322
-    {"signals":["700>708:1F0D"],"expr":["except",["u","700>708:1F0D",0,1],[255]]}, // 323
-    {"signals":["700>708:1074"],"expr":["+",["*",["u","700>708:1074",0,2],0.00078125],0]}, // 324
-    {"signals":["701>709:1627"],"expr":["+",["*",["u","701>709:1627",0,2],0.00390625],-40]}, // 325
-    {"signals":["701>709:1621"],"expr":["except",["u","701>709:1621",0,1],[255]]}, // 326
-    {"signals":["700>708:1F2F"],"expr":["+",["*",["u","700>708:1F2F",0,1],0.39215686274509803],0]}, // 327
+    {"signals":["12:4B61","12:5955"],"only":["D72N47A0","D73N57A0","D73N57E0"],"needsVariant":true,"expr":["*",["above",["except",["u","12:4B61",0,1],[255]],0],["+",1,["above",["*",["u","12:5955",0,2],0.5],500]]]}, // 200
+    {"signals":["12:4567","12:5955"],"only":["D72N47A0","D73N57E0"],"needsVariant":true,"expr":["*",["above",["except",["u","12:4567",0,1],[255]],0],["+",1,["above",["*",["u","12:5955",0,2],0.5],500]]]}, // 201
+    {"signals":["12:4B61"],"only":["D72N47A0","D73N57A0","D73N57E0"],"needsVariant":true,"expr":["above",["except",["u","12:4B61",0,1],[255]],0]}, // 202
+    {"signals":["12:4567"],"only":["D72N47A0","D73N57E0"],"needsVariant":true,"expr":["above",["except",["u","12:4567",0,1],[255]],0]}, // 203
+    {"signals":["18:DA12"],"only":["GKEB23TU","GKEG3HY","GKEHY23","GS100A","GSB231"],"expr":["-",["except",["egs","18:DA12"],[255,65535]],48]}, // 204
+    {"signals":["12:46F0"],"only":["D70BX7A0","D72N47A0","D73N57A0","D73N57E0","D75BX7A0","D83BX7C0"],"expr":["-",["except",["u","12:46F0",0,1],[255]],40]}, // 205
+    {"signals":["18:403D"],"only":["GSAW01"],"expr":["-",["except",["u","18:403D",0,1],[255]],40]}, // 206
+    {"signals":["18:21:01"],"only":["GS19","GS19A","GS19B","GS19D"],"expr":["-",["u","18:21:01",0,1],40]}, // 207
+    {"signals":["18:DA2E"],"only":["GKEB23TU","GKEG3HY","GKEHY23","GS100A","GSB231"],"expr":["table",["egs","18:DA2E"],{"0":0,"1":1,"2":2,"3":3,"4":4,"5":5,"6":6,"7":7,"8":8,"9":9,"10":-1}]}, // 208
+    {"signals":["18:DA2E"],"only":["GSAW01"],"expr":["table",["egs","18:DA2E"],{"0":0,"1":1,"2":2,"3":3,"4":4,"5":5,"6":6,"7":7,"8":8,"10":-1,"11":-2}]}, // 209
+    {"signals":["18:DA2E"],"only":["GSAW02FH","GSAW02FP"],"expr":["table",["egs","18:DA2E"],{"0":-2,"1":-1,"2":0,"3":1,"4":2,"5":3,"6":4,"7":5,"8":6,"9":7,"10":8,"16":8}]}, // 210
+    {"signals":["12:4ACB"],"only":["D70BX7A0","D72N47A0","D73N57A0","D73N57E0","D75BX7A0","D83BX7C0"],"expr":["within",["u","12:4ACB",0,1],1,9]}, // 211
+    {"signals":["12:5940","12:5881","29:DBE4"],"only":["DME8FF_R","DME_BX8","MEVD172Y","S55"],"manualOnly":true,"expr":null}, // 212
+    {"signals":["12:5881","29:DBE4"],"only":["DME8FF_R","DME_BX8","MEVD172","MEVD1724","MEVD1725","MEVD172Y","MSD85L6","MSD87","N55_ALP","N63TU_R0","S55","S63TU_R0"],"manualOnly":true,"expr":null}, // 213
+    {"signals":["12:5940","12:5881"],"only":["DME8FF_R","DME_BX8","MEVD172Y","S55"],"expr":["or",["table",["u","12:5940",0,1],{"1":1,"2":2,"3":0,"4":3,"8":4,"12":0,"16":5,"32":6,"48":0,"64":-1,"65":0,"129":1,"130":2,"132":3,"136":4,"144":5,"160":6,"192":-1}],["table",["u","12:5881",0,1],{"1":1,"2":2,"3":3,"4":4,"5":5,"6":6,"7":7,"8":8}]]}, // 214
+    {"signals":["12:5881"],"only":["DME8FF_R","DME_BX8","MEVD172","MEVD1724","MEVD1725","MEVD172Y","MSD85L6","MSD87","N55_ALP","N63TU_R0","S55","S63TU_R0"],"expr":["table",["u","12:5881",0,1],{"1":1,"2":2,"3":3,"4":4,"5":5,"6":6,"7":7,"8":8}]}, // 215
+    {"signals":["12:4807","29:DBE4"],"only":["DME8FF_R"],"manualOnly":true,"expr":null}, // 216
+    {"signals":["12:F40C","29:DBE4"],"only":["DME8FF_R"],"manualOnly":true,"expr":null}, // 217
+    {"signals":["18:21:0A"],"only":["GS19","GS19A","GS19B","GS19D"],"expr":["table",["u","18:21:0A",0,1],{"1":1,"2":2,"3":3,"4":4,"5":5,"6":6,"7":-1}]}, // 218
+    {"signals":["29:DC98","29:DC99","29:DC9A","29:DC9B"],"only":["DSC_G11","DSC_G20","DSC_G30N","IB_G05","IB_G2X","IB_G70","IB_I20"],"expr":["or",["or",["or",["*",["*",["table",["u","29:DC98",4,1],{"0":1}],["above",["except",["u","29:DC98",0,4],[0,4294967295]],0]],["within",["/",["except",["u","29:DC98",5,2],[0]],1000],0,6]],["*",["*",["table",["u","29:DC99",4,1],{"0":1}],["above",["except",["u","29:DC99",0,4],[0,4294967295]],0]],["within",["/",["except",["u","29:DC99",5,2],[0]],1000],0,6]]],["*",["*",["table",["u","29:DC9A",4,1],{"0":1}],["above",["except",["u","29:DC9A",0,4],[0,4294967295]],0]],["within",["/",["except",["u","29:DC9A",5,2],[0]],1000],0,6]]],["*",["*",["table",["u","29:DC9B",4,1],{"0":1}],["above",["except",["u","29:DC9B",0,4],[0,4294967295]],0]],["within",["/",["except",["u","29:DC9B",5,2],[0]],1000],0,6]]]}, // 219
+    {"signals":["29:DC98","29:DC99","29:DC9A","29:DC9B"],"only":["DSC_10","DSC_25","DSC_I1"],"expr":["or",["or",["or",["*",["*",["table",["u","29:DC98",4,1],{"0":1}],["above",["except",["u","29:DC98",0,4],[0,4294967295]],0]],["within",["/",["except",["+",["u","29:DC98",5,1],["*",["u","29:DC98",6,1],256]],[0]],1000],0,6]],["*",["*",["table",["u","29:DC99",4,1],{"0":1}],["above",["except",["u","29:DC99",0,4],[0,4294967295]],0]],["within",["/",["except",["+",["u","29:DC99",5,1],["*",["u","29:DC99",6,1],256]],[0]],1000],0,6]]],["*",["*",["table",["u","29:DC9A",4,1],{"0":1}],["above",["except",["u","29:DC9A",0,4],[0,4294967295]],0]],["within",["/",["except",["+",["u","29:DC9A",5,1],["*",["u","29:DC9A",6,1],256]],[0]],1000],0,6]]],["*",["*",["table",["u","29:DC9B",4,1],{"0":1}],["above",["except",["u","29:DC9B",0,4],[0,4294967295]],0]],["within",["/",["except",["+",["u","29:DC9B",5,1],["*",["u","29:DC9B",6,1],256]],[0]],1000],0,6]]]}, // 220
+    {"signals":["20:DCC1","20:DCC2","20:DCC3","20:DCC4"],"only":["RDC_01","RDC_03"],"expr":["or",["or",["or",["*",["*",["table",["u","20:DCC1",4,1],{"0":1}],["above",["except",["u","20:DCC1",0,4],[0,4294967295]],0]],["within",["/",["except",["u","20:DCC1",5,2],[0]],1000],0,6]],["*",["*",["table",["u","20:DCC2",4,1],{"0":1}],["above",["except",["u","20:DCC2",0,4],[0,4294967295]],0]],["within",["/",["except",["u","20:DCC2",5,2],[0]],1000],0,6]]],["*",["*",["table",["u","20:DCC3",4,1],{"0":1}],["above",["except",["u","20:DCC3",0,4],[0,4294967295]],0]],["within",["/",["except",["u","20:DCC3",5,2],[0]],1000],0,6]]],["*",["*",["table",["u","20:DCC4",4,1],{"0":1}],["above",["except",["u","20:DCC4",0,4],[0,4294967295]],0]],["within",["/",["except",["u","20:DCC4",5,2],[0]],1000],0,6]]]}, // 221
+    {"signals":["20:DCD5","20:DCD6","20:DCD7","20:DCD8"],"only":["RDCUDS"],"expr":["or",["or",["or",["*",["*",["table",["u","20:DCD5",4,1],{"0":1}],["above",["except",["u","20:DCD5",0,4],[0,4294967295]],0]],["within",["/",["except",["u","20:DCD5",5,2],[0]],1000],0,6]],["*",["*",["table",["u","20:DCD6",4,1],{"0":1}],["above",["except",["u","20:DCD6",0,4],[0,4294967295]],0]],["within",["/",["except",["u","20:DCD6",5,2],[0]],1000],0,6]]],["*",["*",["table",["u","20:DCD7",4,1],{"0":1}],["above",["except",["u","20:DCD7",0,4],[0,4294967295]],0]],["within",["/",["except",["u","20:DCD7",5,2],[0]],1000],0,6]]],["*",["*",["table",["u","20:DCD8",4,1],{"0":1}],["above",["except",["u","20:DCD8",0,4],[0,4294967295]],0]],["within",["/",["except",["u","20:DCD8",5,2],[0]],1000],0,6]]]}, // 222
+    {"signals":["29:DC98","29:DC99","29:DC9A","29:DC9B"],"only":["DSC_G11","DSC_G20","DSC_G30N","IB_G05","IB_G2X","IB_G70","IB_I20"],"expr":["or",["or",["or",["*",["*",["table",["u","29:DC98",4,1],{"1":1}],["above",["except",["u","29:DC98",0,4],[0,4294967295]],0]],["within",["/",["except",["u","29:DC98",5,2],[0]],1000],0,6]],["*",["*",["table",["u","29:DC99",4,1],{"1":1}],["above",["except",["u","29:DC99",0,4],[0,4294967295]],0]],["within",["/",["except",["u","29:DC99",5,2],[0]],1000],0,6]]],["*",["*",["table",["u","29:DC9A",4,1],{"1":1}],["above",["except",["u","29:DC9A",0,4],[0,4294967295]],0]],["within",["/",["except",["u","29:DC9A",5,2],[0]],1000],0,6]]],["*",["*",["table",["u","29:DC9B",4,1],{"1":1}],["above",["except",["u","29:DC9B",0,4],[0,4294967295]],0]],["within",["/",["except",["u","29:DC9B",5,2],[0]],1000],0,6]]]}, // 223
+    {"signals":["29:DC98","29:DC99","29:DC9A","29:DC9B"],"only":["DSC_10","DSC_25","DSC_I1"],"expr":["or",["or",["or",["*",["*",["table",["u","29:DC98",4,1],{"1":1}],["above",["except",["u","29:DC98",0,4],[0,4294967295]],0]],["within",["/",["except",["+",["u","29:DC98",5,1],["*",["u","29:DC98",6,1],256]],[0]],1000],0,6]],["*",["*",["table",["u","29:DC99",4,1],{"1":1}],["above",["except",["u","29:DC99",0,4],[0,4294967295]],0]],["within",["/",["except",["+",["u","29:DC99",5,1],["*",["u","29:DC99",6,1],256]],[0]],1000],0,6]]],["*",["*",["table",["u","29:DC9A",4,1],{"1":1}],["above",["except",["u","29:DC9A",0,4],[0,4294967295]],0]],["within",["/",["except",["+",["u","29:DC9A",5,1],["*",["u","29:DC9A",6,1],256]],[0]],1000],0,6]]],["*",["*",["table",["u","29:DC9B",4,1],{"1":1}],["above",["except",["u","29:DC9B",0,4],[0,4294967295]],0]],["within",["/",["except",["+",["u","29:DC9B",5,1],["*",["u","29:DC9B",6,1],256]],[0]],1000],0,6]]]}, // 224
+    {"signals":["20:DCC1","20:DCC2","20:DCC3","20:DCC4"],"only":["RDC_01","RDC_03"],"expr":["or",["or",["or",["*",["*",["table",["u","20:DCC1",4,1],{"1":1}],["above",["except",["u","20:DCC1",0,4],[0,4294967295]],0]],["within",["/",["except",["u","20:DCC1",5,2],[0]],1000],0,6]],["*",["*",["table",["u","20:DCC2",4,1],{"1":1}],["above",["except",["u","20:DCC2",0,4],[0,4294967295]],0]],["within",["/",["except",["u","20:DCC2",5,2],[0]],1000],0,6]]],["*",["*",["table",["u","20:DCC3",4,1],{"1":1}],["above",["except",["u","20:DCC3",0,4],[0,4294967295]],0]],["within",["/",["except",["u","20:DCC3",5,2],[0]],1000],0,6]]],["*",["*",["table",["u","20:DCC4",4,1],{"1":1}],["above",["except",["u","20:DCC4",0,4],[0,4294967295]],0]],["within",["/",["except",["u","20:DCC4",5,2],[0]],1000],0,6]]]}, // 225
+    {"signals":["20:DCD5","20:DCD6","20:DCD7","20:DCD8"],"only":["RDCUDS"],"expr":["or",["or",["or",["*",["*",["table",["u","20:DCD5",4,1],{"1":1}],["above",["except",["u","20:DCD5",0,4],[0,4294967295]],0]],["within",["/",["except",["u","20:DCD5",5,2],[0]],1000],0,6]],["*",["*",["table",["u","20:DCD6",4,1],{"1":1}],["above",["except",["u","20:DCD6",0,4],[0,4294967295]],0]],["within",["/",["except",["u","20:DCD6",5,2],[0]],1000],0,6]]],["*",["*",["table",["u","20:DCD7",4,1],{"1":1}],["above",["except",["u","20:DCD7",0,4],[0,4294967295]],0]],["within",["/",["except",["u","20:DCD7",5,2],[0]],1000],0,6]]],["*",["*",["table",["u","20:DCD8",4,1],{"1":1}],["above",["except",["u","20:DCD8",0,4],[0,4294967295]],0]],["within",["/",["except",["u","20:DCD8",5,2],[0]],1000],0,6]]]}, // 226
+    {"signals":["29:DC98","29:DC99","29:DC9A","29:DC9B"],"only":["DSC_G11","DSC_G20","DSC_G30N","IB_G05","IB_G2X","IB_G70","IB_I20"],"expr":["or",["or",["or",["*",["*",["table",["u","29:DC98",4,1],{"2":1}],["above",["except",["u","29:DC98",0,4],[0,4294967295]],0]],["within",["/",["except",["u","29:DC98",5,2],[0]],1000],0,6]],["*",["*",["table",["u","29:DC99",4,1],{"2":1}],["above",["except",["u","29:DC99",0,4],[0,4294967295]],0]],["within",["/",["except",["u","29:DC99",5,2],[0]],1000],0,6]]],["*",["*",["table",["u","29:DC9A",4,1],{"2":1}],["above",["except",["u","29:DC9A",0,4],[0,4294967295]],0]],["within",["/",["except",["u","29:DC9A",5,2],[0]],1000],0,6]]],["*",["*",["table",["u","29:DC9B",4,1],{"2":1}],["above",["except",["u","29:DC9B",0,4],[0,4294967295]],0]],["within",["/",["except",["u","29:DC9B",5,2],[0]],1000],0,6]]]}, // 227
+    {"signals":["29:DC98","29:DC99","29:DC9A","29:DC9B"],"only":["DSC_10","DSC_25","DSC_I1"],"expr":["or",["or",["or",["*",["*",["table",["u","29:DC98",4,1],{"2":1}],["above",["except",["u","29:DC98",0,4],[0,4294967295]],0]],["within",["/",["except",["+",["u","29:DC98",5,1],["*",["u","29:DC98",6,1],256]],[0]],1000],0,6]],["*",["*",["table",["u","29:DC99",4,1],{"2":1}],["above",["except",["u","29:DC99",0,4],[0,4294967295]],0]],["within",["/",["except",["+",["u","29:DC99",5,1],["*",["u","29:DC99",6,1],256]],[0]],1000],0,6]]],["*",["*",["table",["u","29:DC9A",4,1],{"2":1}],["above",["except",["u","29:DC9A",0,4],[0,4294967295]],0]],["within",["/",["except",["+",["u","29:DC9A",5,1],["*",["u","29:DC9A",6,1],256]],[0]],1000],0,6]]],["*",["*",["table",["u","29:DC9B",4,1],{"2":1}],["above",["except",["u","29:DC9B",0,4],[0,4294967295]],0]],["within",["/",["except",["+",["u","29:DC9B",5,1],["*",["u","29:DC9B",6,1],256]],[0]],1000],0,6]]]}, // 228
+    {"signals":["20:DCC1","20:DCC2","20:DCC3","20:DCC4"],"only":["RDC_01","RDC_03"],"expr":["or",["or",["or",["*",["*",["table",["u","20:DCC1",4,1],{"2":1}],["above",["except",["u","20:DCC1",0,4],[0,4294967295]],0]],["within",["/",["except",["u","20:DCC1",5,2],[0]],1000],0,6]],["*",["*",["table",["u","20:DCC2",4,1],{"2":1}],["above",["except",["u","20:DCC2",0,4],[0,4294967295]],0]],["within",["/",["except",["u","20:DCC2",5,2],[0]],1000],0,6]]],["*",["*",["table",["u","20:DCC3",4,1],{"2":1}],["above",["except",["u","20:DCC3",0,4],[0,4294967295]],0]],["within",["/",["except",["u","20:DCC3",5,2],[0]],1000],0,6]]],["*",["*",["table",["u","20:DCC4",4,1],{"2":1}],["above",["except",["u","20:DCC4",0,4],[0,4294967295]],0]],["within",["/",["except",["u","20:DCC4",5,2],[0]],1000],0,6]]]}, // 229
+    {"signals":["20:DCD5","20:DCD6","20:DCD7","20:DCD8"],"only":["RDCUDS"],"expr":["or",["or",["or",["*",["*",["table",["u","20:DCD5",4,1],{"2":1}],["above",["except",["u","20:DCD5",0,4],[0,4294967295]],0]],["within",["/",["except",["u","20:DCD5",5,2],[0]],1000],0,6]],["*",["*",["table",["u","20:DCD6",4,1],{"2":1}],["above",["except",["u","20:DCD6",0,4],[0,4294967295]],0]],["within",["/",["except",["u","20:DCD6",5,2],[0]],1000],0,6]]],["*",["*",["table",["u","20:DCD7",4,1],{"2":1}],["above",["except",["u","20:DCD7",0,4],[0,4294967295]],0]],["within",["/",["except",["u","20:DCD7",5,2],[0]],1000],0,6]]],["*",["*",["table",["u","20:DCD8",4,1],{"2":1}],["above",["except",["u","20:DCD8",0,4],[0,4294967295]],0]],["within",["/",["except",["u","20:DCD8",5,2],[0]],1000],0,6]]]}, // 230
+    {"signals":["29:DC98","29:DC99","29:DC9A","29:DC9B"],"only":["DSC_G11","DSC_G20","DSC_G30N","IB_G05","IB_G2X","IB_G70","IB_I20"],"expr":["or",["or",["or",["*",["*",["table",["u","29:DC98",4,1],{"3":1}],["above",["except",["u","29:DC98",0,4],[0,4294967295]],0]],["within",["/",["except",["u","29:DC98",5,2],[0]],1000],0,6]],["*",["*",["table",["u","29:DC99",4,1],{"3":1}],["above",["except",["u","29:DC99",0,4],[0,4294967295]],0]],["within",["/",["except",["u","29:DC99",5,2],[0]],1000],0,6]]],["*",["*",["table",["u","29:DC9A",4,1],{"3":1}],["above",["except",["u","29:DC9A",0,4],[0,4294967295]],0]],["within",["/",["except",["u","29:DC9A",5,2],[0]],1000],0,6]]],["*",["*",["table",["u","29:DC9B",4,1],{"3":1}],["above",["except",["u","29:DC9B",0,4],[0,4294967295]],0]],["within",["/",["except",["u","29:DC9B",5,2],[0]],1000],0,6]]]}, // 231
+    {"signals":["29:DC98","29:DC99","29:DC9A","29:DC9B"],"only":["DSC_10","DSC_25","DSC_I1"],"expr":["or",["or",["or",["*",["*",["table",["u","29:DC98",4,1],{"3":1}],["above",["except",["u","29:DC98",0,4],[0,4294967295]],0]],["within",["/",["except",["+",["u","29:DC98",5,1],["*",["u","29:DC98",6,1],256]],[0]],1000],0,6]],["*",["*",["table",["u","29:DC99",4,1],{"3":1}],["above",["except",["u","29:DC99",0,4],[0,4294967295]],0]],["within",["/",["except",["+",["u","29:DC99",5,1],["*",["u","29:DC99",6,1],256]],[0]],1000],0,6]]],["*",["*",["table",["u","29:DC9A",4,1],{"3":1}],["above",["except",["u","29:DC9A",0,4],[0,4294967295]],0]],["within",["/",["except",["+",["u","29:DC9A",5,1],["*",["u","29:DC9A",6,1],256]],[0]],1000],0,6]]],["*",["*",["table",["u","29:DC9B",4,1],{"3":1}],["above",["except",["u","29:DC9B",0,4],[0,4294967295]],0]],["within",["/",["except",["+",["u","29:DC9B",5,1],["*",["u","29:DC9B",6,1],256]],[0]],1000],0,6]]]}, // 232
+    {"signals":["20:DCC1","20:DCC2","20:DCC3","20:DCC4"],"only":["RDC_01","RDC_03"],"expr":["or",["or",["or",["*",["*",["table",["u","20:DCC1",4,1],{"3":1}],["above",["except",["u","20:DCC1",0,4],[0,4294967295]],0]],["within",["/",["except",["u","20:DCC1",5,2],[0]],1000],0,6]],["*",["*",["table",["u","20:DCC2",4,1],{"3":1}],["above",["except",["u","20:DCC2",0,4],[0,4294967295]],0]],["within",["/",["except",["u","20:DCC2",5,2],[0]],1000],0,6]]],["*",["*",["table",["u","20:DCC3",4,1],{"3":1}],["above",["except",["u","20:DCC3",0,4],[0,4294967295]],0]],["within",["/",["except",["u","20:DCC3",5,2],[0]],1000],0,6]]],["*",["*",["table",["u","20:DCC4",4,1],{"3":1}],["above",["except",["u","20:DCC4",0,4],[0,4294967295]],0]],["within",["/",["except",["u","20:DCC4",5,2],[0]],1000],0,6]]]}, // 233
+    {"signals":["20:DCD5","20:DCD6","20:DCD7","20:DCD8"],"only":["RDCUDS"],"expr":["or",["or",["or",["*",["*",["table",["u","20:DCD5",4,1],{"3":1}],["above",["except",["u","20:DCD5",0,4],[0,4294967295]],0]],["within",["/",["except",["u","20:DCD5",5,2],[0]],1000],0,6]],["*",["*",["table",["u","20:DCD6",4,1],{"3":1}],["above",["except",["u","20:DCD6",0,4],[0,4294967295]],0]],["within",["/",["except",["u","20:DCD6",5,2],[0]],1000],0,6]]],["*",["*",["table",["u","20:DCD7",4,1],{"3":1}],["above",["except",["u","20:DCD7",0,4],[0,4294967295]],0]],["within",["/",["except",["u","20:DCD7",5,2],[0]],1000],0,6]]],["*",["*",["table",["u","20:DCD8",4,1],{"3":1}],["above",["except",["u","20:DCD8",0,4],[0,4294967295]],0]],["within",["/",["except",["u","20:DCD8",5,2],[0]],1000],0,6]]]}, // 234
+    {"signals":["60:D11F"],"only":["KOMB01","KOMB25","KOMBRDCT","KOMBSP18","KOMBSP21","KOMB_G11","KOMB_J29"],"needsVariant":true,"expr":["/",["u","60:D11F",6,2],128]}, // 235
+    {"signals":["12:F411"],"notFor":["EDMEI1","FCCU"],"expr":["+",["*",["u","12:F411",0,1],0.39215686274509803],0]}, // 236
+    {"signals":["12:F40B"],"notFor":["EDMEI1","FCCU"],"expr":["+",["*",["u","12:F40B",0,1],1],0]}, // 237
+    {"signals":["12:F446"],"notFor":["EDMEI1","FCCU"],"expr":["+",["*",["u","12:F446",0,1],1],-40]}, // 238
+    {"signals":["12:F410"],"notFor":["EDMEI1","FCCU"],"expr":["+",["*",["u","12:F410",0,2],0.01],0]}, // 239
+    {"signals":["12:F406"],"notFor":["EDMEI1","FCCU"],"expr":["+",["*",["u","12:F406",0,1],0.78125],-100]}, // 240
+    {"signals":["12:F407"],"notFor":["EDMEI1","FCCU"],"expr":["+",["*",["u","12:F407",0,1],0.78125],-100]}, // 241
+    {"signals":["12:F433"],"notFor":["EDMEI1","FCCU"],"expr":["+",["*",["u","12:F433",0,1],1],0]}, // 242
+    {"signals":["12:F43C"],"notFor":["EDMEI1","FCCU"],"expr":["+",["*",["u","12:F43C",0,2],0.1],-40]}, // 243
+    {"signals":["12:F43E"],"notFor":["EDMEI1","FCCU"],"expr":["+",["*",["u","12:F43E",0,2],0.1],-40]}, // 244
+    {"signals":["12:F424"],"notFor":["EDMEI1","FCCU"],"expr":["+",["*",["u","12:F424",0,2],3.0517578125e-05],0]}, // 245
+    {"signals":["12:F434"],"notFor":["EDMEI1","FCCU"],"expr":["+",["*",["u","12:F434",0,2],3.0517578125e-05],0]}, // 246
+    {"signals":["12:F434"],"notFor":["EDMEI1","FCCU"],"expr":["+",["*",["u","12:F434",2,2],0.00390625],-128]}, // 247
+    {"signals":["12:F415"],"notFor":["EDMEI1","FCCU"],"expr":["+",["*",["u","12:F415",0,1],0.005],0]}, // 248
+    {"signals":["12:F444"],"notFor":["EDMEI1","FCCU"],"expr":["+",["*",["u","12:F444",0,2],3.0517578125e-05],0]}, // 249
+    {"signals":["12:F443"],"notFor":["EDMEI1","FCCU"],"expr":["+",["*",["u","12:F443",0,2],0.39215686274509803],0]}, // 250
+    {"signals":["12:F445"],"notFor":["EDMEI1","FCCU"],"expr":["+",["*",["u","12:F445",0,1],0.39215686274509803],0]}, // 251
+    {"signals":["12:F447"],"notFor":["EDMEI1","FCCU"],"expr":["+",["*",["u","12:F447",0,1],0.39215686274509803],0]}, // 252
+    {"signals":["12:F44A"],"notFor":["EDMEI1","FCCU"],"expr":["+",["*",["u","12:F44A",0,1],0.39215686274509803],0]}, // 253
+    {"signals":["12:F44C"],"notFor":["EDMEI1","FCCU"],"expr":["+",["*",["u","12:F44C",0,1],0.39215686274509803],0]}, // 254
+    {"signals":["12:F42E"],"notFor":["EDMEI1","FCCU"],"expr":["+",["*",["u","12:F42E",0,1],0.39215686274509803],0]}, // 255
+    {"signals":["12:F41F"],"notFor":["EDMEI1","FCCU"],"expr":["+",["*",["u","12:F41F",0,2],1],0]}, // 256
+    {"signals":["12:F421"],"notFor":["EDMEI1","FCCU"],"expr":["+",["*",["u","12:F421",0,2],1],0]}, // 257
+    {"signals":["12:F430"],"notFor":["EDMEI1","FCCU"],"expr":["+",["*",["u","12:F430",0,1],1],0]}, // 258
+    {"signals":["12:F431"],"notFor":["EDMEI1","FCCU"],"expr":["+",["*",["u","12:F431",0,2],1],0]}, // 259
+    {"signals":["12:F44D"],"notFor":["EDMEI1","FCCU"],"expr":["+",["*",["u","12:F44D",0,2],1],0]}, // 260
+    {"signals":["12:F44E"],"notFor":["EDMEI1","FCCU"],"expr":["+",["*",["u","12:F44E",0,2],1],0]}, // 261
+    {"signals":["29:DBE4"],"expr":["/",["s16","29:DBE4",0],100]}, // 262
+    {"signals":["29:DBE4"],"expr":["/",["s16","29:DBE4",2],100]}, // 263
+    {"signals":["29:DBE4"],"expr":["/",["s16","29:DBE4",4],100]}, // 264
+    {"signals":["29:DBE4"],"expr":["/",["s16","29:DBE4",6],100]}, // 265
+    {"signals":["19:DB31"],"only":["?","LMV_F45"],"expr":["+",["*",["u","19:DB31",0,2],1],0]}, // 266
+    {"signals":["19:4002"],"only":["LMV_01"],"expr":["+",["*",["u","19:4002",0,2],1],-2500]}, // 267
+    {"signals":["19:4019"],"only":["?","LMV_F45"],"expr":["s16","19:4019",0]}, // 268
+    {"signals":["7E0>7E8:033E","7E0>7E8:F433"],"expr":["-",["*",["u","7E0>7E8:033E",0,2],7.628543796188e-05],["/",["u","7E0>7E8:F433",0,1],100]]}, // 269
+    {"signals":["7E0>7E8:1440"],"expr":["+",["*",["s16","7E0>7E8:1440",0],0.0689476],0]}, // 270
+    {"signals":["7E0>7E8:F40B","7E0>7E8:F433"],"expr":["-",["*",["u","7E0>7E8:F40B",0,1],0.01],["/",["u","7E0>7E8:F433",0,1],100]]}, // 271
+    {"signals":["7E0>7E8:F40C"],"expr":["+",["*",["u","7E0>7E8:F40C",0,2],0.25],0]}, // 272
+    {"signals":["7E0>7E8:1310"],"expr":["+",["*",["u","7E0>7E8:1310",0,2],0.01],-40]}, // 273
+    {"signals":["7E0>7E8:F45C"],"expr":["+",["*",["u","7E0>7E8:F45C",0,1],1],-40]}, // 274
+    {"signals":["7E0>7E8:F405"],"expr":["+",["*",["u","7E0>7E8:F405",0,1],1],-40]}, // 275
+    {"signals":["7E0>7E8:0461"],"expr":["+",["*",["s16","7E0>7E8:0461",0],0.015625],-40]}, // 276
+    {"signals":["7E0>7E8:F40F"],"expr":["+",["*",["u","7E0>7E8:F40F",0,1],1],-40]}, // 277
+    {"signals":["7E0>7E8:F404"],"expr":["+",["*",["u","7E0>7E8:F404",0,1],0.39215686274509803],0]}, // 278
+    {"signals":["7E0>7E8:F449"],"expr":["+",["*",["u","7E0>7E8:F449",0,1],0.39215686274509803],0]}, // 279
+    {"signals":["7E0>7E8:F442"],"expr":["+",["*",["u","7E0>7E8:F442",0,2],0.001],0]}, // 280
+    {"signals":["7E0>7E8:F40D"],"expr":["except",["u","7E0>7E8:F40D",0,1],[255]]}, // 281
+    {"signals":["7E0>7E8:F45E"],"expr":["+",["*",["u","7E0>7E8:F45E",0,2],0.05],0]}, // 282
+    {"signals":["7E0>7E8:F40E"],"expr":["+",["*",["u","7E0>7E8:F40E",0,1],0.5],-64]}, // 283
+    {"signals":["7E0>7E8:F40A"],"expr":["+",["*",["u","7E0>7E8:F40A",0,1],0.03],0]}, // 284
+    {"signals":["7E0>7E8:F423"],"expr":["+",["*",["u","7E0>7E8:F423",0,2],0.1],0]}, // 285
+    {"signals":["7E0>7E8:0415"],"expr":["+",["*",["s16","7E0>7E8:0415",0],0.01],0]}, // 286
+    {"signals":["7E0>7E8:1E1C"],"expr":["+",["*",["s16","7E0>7E8:1E1C",0],0.0625],0]}, // 287
+    {"signals":["7E0>7E8:1674"],"expr":["+",["*",["u","7E0>7E8:1674",0,2],0.06944444444444445],-17.77777777777778]}, // 288
+    {"signals":["7E0>7E8:1E12"],"expr":["+",["*",["u","7E0>7E8:1E12",0,1],1],0]}, // 289
+    {"signals":["726>72E:2813"],"expr":["+",["*",["u","726>72E:2813",0,2],0.00344738],0]}, // 290
+    {"signals":["726>72E:2814"],"expr":["+",["*",["u","726>72E:2814",0,2],0.00344738],0]}, // 291
+    {"signals":["726>72E:2816"],"expr":["+",["*",["u","726>72E:2816",0,2],0.00344738],0]}, // 292
+    {"signals":["726>72E:2815"],"expr":["+",["*",["u","726>72E:2815",0,2],0.00344738],0]}, // 293
+    {"signals":["7E0>7E8:F411"],"expr":["+",["*",["u","7E0>7E8:F411",0,1],0.39215686274509803],0]}, // 294
+    {"signals":["7E0>7E8:F40B"],"expr":["+",["*",["u","7E0>7E8:F40B",0,1],1],0]}, // 295
+    {"signals":["7E0>7E8:F42F"],"expr":["+",["*",["u","7E0>7E8:F42F",0,1],0.39215686274509803],0]}, // 296
+    {"signals":["7E0>7E8:F446"],"expr":["+",["*",["u","7E0>7E8:F446",0,1],1],-40]}, // 297
+    {"signals":["7E0>7E8:F410"],"expr":["+",["*",["u","7E0>7E8:F410",0,2],0.01],0]}, // 298
+    {"signals":["7E0>7E8:F406"],"expr":["+",["*",["u","7E0>7E8:F406",0,1],0.78125],-100]}, // 299
+    {"signals":["7E0>7E8:F407"],"expr":["+",["*",["u","7E0>7E8:F407",0,1],0.78125],-100]}, // 300
+    {"signals":["7E0>7E8:F433"],"expr":["+",["*",["u","7E0>7E8:F433",0,1],1],0]}, // 301
+    {"signals":["7E0>7E8:F43C"],"expr":["+",["*",["u","7E0>7E8:F43C",0,2],0.1],-40]}, // 302
+    {"signals":["7E0>7E8:F43E"],"expr":["+",["*",["u","7E0>7E8:F43E",0,2],0.1],-40]}, // 303
+    {"signals":["7E0>7E8:F424"],"expr":["+",["*",["u","7E0>7E8:F424",0,2],3.0517578125e-05],0]}, // 304
+    {"signals":["7E0>7E8:F434"],"expr":["+",["*",["u","7E0>7E8:F434",0,2],3.0517578125e-05],0]}, // 305
+    {"signals":["7E0>7E8:F434"],"expr":["+",["*",["u","7E0>7E8:F434",2,2],0.00390625],-128]}, // 306
+    {"signals":["7E0>7E8:F415"],"expr":["+",["*",["u","7E0>7E8:F415",0,1],0.005],0]}, // 307
+    {"signals":["7E0>7E8:F444"],"expr":["+",["*",["u","7E0>7E8:F444",0,2],3.0517578125e-05],0]}, // 308
+    {"signals":["7E0>7E8:F443"],"expr":["+",["*",["u","7E0>7E8:F443",0,2],0.39215686274509803],0]}, // 309
+    {"signals":["7E0>7E8:F445"],"expr":["+",["*",["u","7E0>7E8:F445",0,1],0.39215686274509803],0]}, // 310
+    {"signals":["7E0>7E8:F447"],"expr":["+",["*",["u","7E0>7E8:F447",0,1],0.39215686274509803],0]}, // 311
+    {"signals":["7E0>7E8:F44A"],"expr":["+",["*",["u","7E0>7E8:F44A",0,1],0.39215686274509803],0]}, // 312
+    {"signals":["7E0>7E8:F44C"],"expr":["+",["*",["u","7E0>7E8:F44C",0,1],0.39215686274509803],0]}, // 313
+    {"signals":["7E0>7E8:F42E"],"expr":["+",["*",["u","7E0>7E8:F42E",0,1],0.39215686274509803],0]}, // 314
+    {"signals":["7E0>7E8:F41F"],"expr":["+",["*",["u","7E0>7E8:F41F",0,2],1],0]}, // 315
+    {"signals":["7E0>7E8:F421"],"expr":["+",["*",["u","7E0>7E8:F421",0,2],1],0]}, // 316
+    {"signals":["7E0>7E8:F430"],"expr":["+",["*",["u","7E0>7E8:F430",0,1],1],0]}, // 317
+    {"signals":["7E0>7E8:F431"],"expr":["+",["*",["u","7E0>7E8:F431",0,2],1],0]}, // 318
+    {"signals":["7E0>7E8:F44D"],"expr":["+",["*",["u","7E0>7E8:F44D",0,2],1],0]}, // 319
+    {"signals":["7E0>7E8:F44E"],"expr":["+",["*",["u","7E0>7E8:F44E",0,2],1],0]}, // 320
+    {"signals":["7E0>7E8:11F0","7E0>7E8:F433"],"expr":["-",["*",["u","7E0>7E8:11F0",0,2],7.8125e-05],["/",["u","7E0>7E8:F433",0,1],100]]}, // 321
+    {"signals":["7E0>7E8:202A","7E0>7E8:F433"],"expr":["-",["*",["u","7E0>7E8:202A",0,2],8e-05],["/",["u","7E0>7E8:F433",0,1],100]]}, // 322
+    {"signals":["7E0>7E8:1057","7E0>7E8:F433"],"expr":["-",["*",["u","7E0>7E8:1057",0,2],0.001],["/",["u","7E0>7E8:F433",0,1],100]]}, // 323
+    {"signals":["7E0>7E8:1632"],"expr":["+",["*",["u","7E0>7E8:1632",0,2],0.1],-273.1]}, // 324
+    {"signals":["7E0>7E8:11BE"],"expr":["+",["*",["u","7E0>7E8:11BE",0,2],0.1],-273.1]}, // 325
+    {"signals":["7E0>7E8:1102"],"expr":["+",["*",["u","7E0>7E8:1102",0,1],1],-40]}, // 326
+    {"signals":["7E0>7E8:1135"],"expr":["+",["*",["u","7E0>7E8:1135",0,2],0.1],-273.1]}, // 327
+    {"signals":["7E1>7E9:2104"],"expr":["+",["*",["u","7E1>7E9:2104",0,1],1],-40]}, // 328
+    {"signals":["7E1>7E9:210F"],"expr":["+",["*",["u","7E1>7E9:210F",0,1],1],-2]}, // 329
+    {"signals":["7E0>7E8:202A","7E0>7E8:F433"],"expr":["-",["*",["u","7E0>7E8:202A",0,2],7.8125e-05],["/",["u","7E0>7E8:F433",0,1],100]]}, // 330
+    {"signals":["7E0>7E8:202F"],"expr":["+",["*",["s16","7E0>7E8:202F",0],0.1],-273.14]}, // 331
+    {"signals":["7E0>7E8:11BD"],"expr":["+",["*",["s16","7E0>7E8:11BD",0],0.1],-273.14]}, // 332
+    {"signals":["7E0>7E8:0A75"],"expr":["+",["*",["s16","7E0>7E8:0A75",0],0.1],-273.14]}, // 333
+    {"signals":["7E0>7E8:4490"],"expr":["+",["*",["s16","7E0>7E8:4490",0],0.1],-273.14]}, // 334
+    {"signals":["7E0>7E8:1063"],"expr":["+",["*",["s16","7E0>7E8:1063",0],0.1],-273.14]}, // 335
+    {"signals":["7E0>7E8:3E64"],"expr":["+",["*",["u","7E0>7E8:3E64",0,1],0.75],-48]}, // 336
+    {"signals":["7E0>7E8:149E"],"expr":["+",["*",["u","7E0>7E8:149E",0,1],0.75],-48]}, // 337
+    {"signals":["7E0>7E8:0677"],"expr":["+",["*",["s16","7E0>7E8:0677",0],0.001],0]}, // 338
+    {"signals":["7E0>7E8:1033"],"expr":["+",["*",["s16","7E0>7E8:1033",0],0.001],0]}, // 339
+    {"signals":["7E0>7E8:381D","7E0>7E8:F433"],"expr":["-",["*",["u","7E0>7E8:381D",0,2],0.001],["/",["u","7E0>7E8:F433",0,1],100]]}, // 340
+    {"signals":["7E0>7E8:1032","7E0>7E8:F433"],"expr":["-",["*",["u","7E0>7E8:1032",0,2],0.001],["/",["u","7E0>7E8:F433",0,1],100]]}, // 341
+    {"signals":["7E1>7E9:1000"],"expr":["+",["*",["u","7E1>7E9:1000",0,1],1],-40]}, // 342
+    {"signals":["7E0>7E8:2C6E"],"expr":["+",["*",["s16","7E0>7E8:2C6E",0],0.1],-273.14]}, // 343
+    {"signals":["7E0>7E8:1035"],"expr":["+",["*",["s16","7E0>7E8:1035",0],0.1],-273.14]}, // 344
+    {"signals":["7E1>7E9:108C"],"expr":["table",["and",["u","7E1>7E9:108C",0,1],15],{"0":0,"1":1,"2":2,"3":3,"4":4,"5":5,"6":6,"7":7,"8":8,"9":9,"10":10,"12":-1,"13":-1,"14":-1,"15":-1}]}, // 345
+    {"signals":["70B>775:4E9C"],"expr":["*",["within",["u","70B>775:4E9C",0,1],null,248],0.025]}, // 346
+    {"signals":["70B>775:4E9D"],"expr":["*",["within",["u","70B>775:4E9D",0,1],null,248],0.025]}, // 347
+    {"signals":["70B>775:4E9E"],"expr":["*",["within",["u","70B>775:4E9E",0,1],null,248],0.025]}, // 348
+    {"signals":["70B>775:4E9F"],"expr":["*",["within",["u","70B>775:4E9F",0,1],null,248],0.025]}, // 349
+    {"signals":["700>708:1F87","700>708:1F33"],"expr":["-",["/",["u","700>708:1F87",1,2],3200],["/",["u","700>708:1F33",0,1],100]]}, // 350
+    {"signals":["700>708:1F0C"],"expr":["+",["*",["u","700>708:1F0C",0,2],0.25],0]}, // 351
+    {"signals":["700>708:1F5C"],"expr":["+",["*",["u","700>708:1F5C",0,1],1],-40]}, // 352
+    {"signals":["700>708:1F05"],"expr":["+",["*",["u","700>708:1F05",0,1],1],-40]}, // 353
+    {"signals":["700>708:1F0F"],"expr":["+",["*",["u","700>708:1F0F",0,1],1],-40]}, // 354
+    {"signals":["700>708:1F04"],"expr":["+",["*",["u","700>708:1F04",0,1],0.39215686274509803],0]}, // 355
+    {"signals":["700>708:1149"],"expr":["+",["*",["u","700>708:1149",0,1],0.39215686274509803],0]}, // 356
+    {"signals":["700>708:1F42"],"expr":["+",["*",["u","700>708:1F42",0,2],0.001],0]}, // 357
+    {"signals":["700>708:1F0D"],"expr":["except",["u","700>708:1F0D",0,1],[255]]}, // 358
+    {"signals":["700>708:1074"],"expr":["+",["*",["u","700>708:1074",0,2],0.00078125],0]}, // 359
+    {"signals":["701>709:1627"],"expr":["+",["*",["u","701>709:1627",0,2],0.00390625],-40]}, // 360
+    {"signals":["701>709:1621"],"expr":["except",["u","701>709:1621",0,1],[255]]}, // 361
+    {"signals":["700>708:1F2F"],"expr":["+",["*",["u","700>708:1F2F",0,1],0.39215686274509803],0]}, // 362
   ],
   obdNames: ["Battery","Coolant","Fuel level","Intake air","Load","Manifold","RPM","Speed","Throttle valve"],
   ownNames: ["Battery","Coolant","Intake air","Load","RPM"],
   variants: {
-    "00": {"0F1050":"JBBF3"},
-    "01": {"0F1020":"ACSM3","0F16E0":"ACSM4","0F16E5":"ACSM4","0F16EA":"ACSM4I","0F2040":"ACSM5","0F28C0":"ACSM6","0F31E0":"ACSM7"},
-    "02": {"0F1280":"SZL_01","0F2810":"BATT48","0F2B50":"BAT48FAR","0F2E80":"SC48_01","0F2FF0":"BAT48_15","0F3070":"BAT48_22","0F35D0":"SC48_02"},
-    "03": {"0F30D0":"ETC_CN01","0F3380":"ETC_CN02"},
-    "04": {"0F2100":"EMARS_H1","0F2108":"EMARS_H2","0F35B0":"EMARS_H3"},
-    "05": {"0F1470":"CDM_RR4","0F2490":"CDM02","0F2C50":"CDM_RR21","0F3080":"CDM_RR25"},
-    "06": {"0F11E0":"TRSVC01","0F1D00":"ICAM_F15","0F2120":"ICAM2","0F2128":"ICAM2","0F2AD0":"UCAP_10","0F2AE0":"RVC_30"},
     "07": {"0F15A0":"SME_04","0F1880":"SME_10","0F1A00":"SME_I1","0F1AD0":"SME_82","0F1DB0":"SME_F18","0F2130":"SME_M12","0F22C0":"SME_F15","0F22C8":"SME_F15","0F2890":"HVS_01","0F2891":"HVS_01B","0F2892":"HVS_01C","0F2893":"HVS_01D","0F2F40":"HVS_02","0F2F41":"HVS_02B","0F2F42":"HVS_02C","0F2F43":"HVS_02D","0F3000":"GWM_BMS1","0F32A0":"PTH_CU01"},
-    "08": {"0F1390":"HC2_01","0F20F0":"HC2_G11","0F2600":"SRR01_HR","0F2608":"SRR40_HR","0F3240":"SRR50_HR"},
-    "09": {"0F1C90":"RDME_I1"},
-    "0A": {"0F1CA0":"REME_I1","0F1DD0":"REME_I12","0F1F00":"EME_Z","0F1F10":"EME_ZPSA","0F2F20":"HVSGR_01","0F2F30":"HVSGR_1B"},
-    "0B": {"0F1D50":"SCR01","0F22B0":"SCR03","0F2940":"SCR04","0F2B50":"WSG_01","0F2EB0":"SCR05"},
-    "0D": {"0F1730":"HKFM11","0F1738":"HKFM11","0F21A0":"HKFM_G11","0F2C90":"HKFM_I20","0F3200":"ZIM_H"},
-    "0E": {"0F1830":"SVT_01","0F3600":"OBC_06"},
-    "0F": {"0F1720":"GHAS10","0F1BA0":"QSG_F15","0F2550":"GSD_F90"},
-    "10": {"0F1310":"ZGW_01","0F1318":"ZGW_01","0F2410":"PIU_01","0F25F0":"ZGW_SP18","0F28B0":"BCP_SP21","0F31D0":"IPB_APP2"},
-    "11": {"0F22F0":"ENS","0F2D50":"ENS_SP21"},
     "12": {"0F1090":"MSD85L6","0F10A0":"D73N57A0","0F1370":"MSD87","0F1380":"MSD87_R0","0F13E0":"MSV90","0F13F0":"MEVD172","0F1740":"D72N47A0","0F1780":"MSD85YL6","0F17B0":"D73N57E0","0F17B4":"D73N57E0","0F17B8":"D73N57E0","0F17BC":"D73N57E0","0F17F0":"MEVD1725","0F1810":"MEVD1724","0F18A0":"D72N47A0","0F1910":"MEVD172Y","0F1920":"D72N47A0","0F19E0":"EDMEI1","0F1A10":"S63TU_R0","0F1A20":"N63TU_R0","0F1D20":"DME_BX8","0F1D22":"DME_BX8","0F1D24":"DME_BX8","0F1D26":"DME_BX8","0F1EA0":"S55","0F1EF0":"D73N57E0","0F1F70":"D75BX7A0","0F1F80":"D75BX7A0","0F1F90":"D70BX7A0","0F1FA0":"D70BX7A0","0F1FE8":"D83BX7C0","0F1FF0":"D83BX7C0","0F1FF4":"D83BX7C0","0F1FF8":"D83BX7C0","0F2220":"N55_ALP","0F2422":"DME8FF_R","0F2424":"DME8FF_R","0F2426":"DME8FF_R","0F2427":"DME8FF_R","0F2428":"DME8FF_R","0F2429":"DME8FF_R","0F242A":"DME8FF_R","0F242C":"DME8FF_R","0F242E":"DME8FF_R","0F2460":"DME8FF_R","0F25A0":"DME8FF_R","0F25A2":"DME8FF_R","0F2670":"D83BX7C0","0F2674":"D83BX7C0","0F2678":"D83BX7C0","0F267C":"D83BX7C0","0F26B4":"DME8FF_R","0F26B8":"DME8FF_R","0F26BC":"DME8FF_R","0F26E0":"DME8FF_R","0F26E4":"DME8FF_R","0F26E8":"DME8FF_R","0F28E0":"DME9FF_R","0F2930":"DME8FF_R","0F2C60":"FCCU","0F2C80":"D94BX7A0","0F2E00":"DME98_R"},
-    "13": {"0F1380":"MSD87_L0","0F1A10":"S63TU_L0","0F1A20":"N63TU_L0","0F242C":"DME8FF_L","0F242E":"DME8FF_L","0F2460":"DME8FF_L","0F26B8":"DME8FF_L","0F26BC":"DME8FF_L","0F2E00":"DME98_L","0F32F0":"TEE4_60"},
-    "14": {"0F1BC0":"LIM_I1","0F1EC0":"SLE_F15","0F2250":"OBC_G11","0F2870":"TEE1_01","0F2871":"TEE1_01B","0F2872":"TEE1_01C","0F2873":"TEE1_01D","0F2DD0":"LEZFVH","0F2DD1":"LEZFVHB","0F2DD2":"LEZFVHC","0F2DD3":"LEZFVHD","0F3010":"GWM_MCU1","0F32C0":"TEE1_60","0F3560":"LEZF04VK"},
-    "15": {"0F1BF0":"KLE_82E","0F1EB0":"UCX_I01","0F1EB8":"UCX2_I01","0F3020":"GWM_ODP1","0F3140":"GWM_ODP2"},
-    "16": {"0F1070":"ASA_01","0F1640":"ASA_25","0F1D10":"ASA_F15","0F1ED0":"ASA_G11","0F2608":"SRR40_L","0F3250":"SRR50_L"},
-    "17": {"0F1180":"EKP301","0F23C0":"RLM_1L","0F2C10":"RLM2_1L","0F3470":"CCE_HL1"},
     "18": {"0F1270":"GS100A","0F14B0":"GSB231","0F14B8":"GKEB23TU","0F1870":"DKG_10","0F1890":"GKEHY23","0F1C80":"GSAW01","0F1F20":"GKEG3HY","0F21D0":"GSZFB1","0F21E0":"GSZFBHY1","0F2380":"GSGE01QT","0F2388":"GSGE01QW","0F23A0":"GSAW02FH","0F23A8":"GSAW02FP","0F25D0":"GSZFBCE","0F28F0":"GSGE02QZ","0F28F8":"GSMA02QZ","0F2900":"GSGE02HY","0F2908":"GSMA02PU","0F290C":"GSMA02PL","0F2D60":"GSZF04GA","0F2D70":"GSZF04GD","0F2D80":"GSZF04GF","0F2E90":"GSGE02PH","0F2E98":"GSMA02QZ","0F3530":"GSZF04GJ","0F3540":"GSZF04GN"},
     "19": {"0F1480":"LMV_01","0F2180":"LMV_G11","0F2190":"LMV_F45","0F29D0":"LMV_U06","0F29E0":"LMV_G70"},
     "1A": {"0F15C0":"EME_04","0F19F0":"EME_I1","0F1E70":"EME_I01","0F23D0":"RLM_1R","0F2C20":"RLM2_1R","0F3490":"CCE_HR1"},
-    "1B": {"0F1AE0":"SMES1_82","0F2430":"CPM_G30"},
     "1C": {"0F10F0":"ICMQL","0F1650":"ICM_25","0F23E0":"RLM_2L","0F2C30":"RLM2_2L","0F3480":"CCE_HL2"},
-    "1D": {"0F1CC0":"TFM_I1","0F2A50":"IFM_01","0F2C70":"HSSCU","0F35E0":"IFM_02"},
-    "1E": {"0F1AF0":"SMES2_82","0F23F0":"RLM_2R","0F2C40":"RLM2_2R","0F34A0":"CCE_HR2"},
     "20": {"0F13A0":"RDC_01","0F1670":"RDC_03","0F1760":"RDCUDS","0F2600":"SRR01_VR","0F2608":"SRR40_VR","0F3260":"SRR50_VR"},
-    "21": {"0F14F0":"FRR_10","0F20E0":"FRR_G11","0F2610":"MRR02","0F2BA0":"MRR_30","0F2BB0":"FRR_30V","0F3180":"MRR_40"},
-    "22": {"0F1B80":"SAS_I1","0F20A0":"SAS_G11","0F29A0":"MPAD_PP","0F34F0":"MPADA_PP"},
-    "23": {"0F2660":"SAS_G05","0F27F0":"CVMS_I15","0F2990":"MPAD_SSC","0F3500":"MPADA_SC"},
-    "24": {"0F1710":"CVM_12","0F1E00":"CTM_F33","0F20D0":"CVM_F23","0F22D0":"CVM_F57","0F2350":"CVM_RR6","0F2790":"CVM_G14","0F27A0":"CVM_G29","0F27E0":"CVM_I15","0F2A30":"CVM_G23","0F3440":"CVM_F67"},
-    "25": {"0F2110":"EMARS_V1","0F2118":"EMARS_V2","0F35A0":"EMARS_V3"},
-    "26": {"0F1010":"RSE_01","0F13C0":"RSEH01","0F1A40":"RSEH10","0F2240":"RSEEVO","0F25C0":"RSE_MGU"},
-    "27": {"0F131A":"CGW_RRS2","0F2608":"SRR40_R","0F3270":"SRR50_R"},
-    "28": {"0F2600":"SRR01_VL","0F2608":"SRR40_VL","0F3280":"SRR50_VL"},
     "29": {"0F1060":"DSC_01","0F1620":"DSC_25","0F1860":"DSC_25","0F18F0":"DSC_25","0F1970":"DSC_I1","0F1BD0":"DSC_10","0F1C50":"DSC_I1","0F1CE0":"DSC_I1","0F1F30":"DSC_25","0F2100":"DSC_G11","0F2500":"IB_G05","0F2510":"DSC_G20","0F2850":"DSC_G30N","0F29F0":"IB_I20","0F2CE0":"IB_G2X","0F2E70":"IB_G70","0F3190":"IB_NA5","0F34C0":"IB_CT03X"},
-    "2A": {"0F1100":"EMF_01","0F14C0":"EMF_10","0F2600":"SRR01_HL","0F2608":"SRR40_HL","0F3290":"SRR50_HL"},
-    "2B": {"0F1080":"HSR_01","0F2010":"HSR_G11","0F2A10":"HSR_I20","0F3520":"HSR_ZF04"},
-    "2C": {"0F1560":"PMA_10","0F18E0":"PMA_20","0F18E8":"PMA_20","0F1B60":"PMA_15","0F2170":"USS_G11","0F26F0":"USS_G05","0F2B40":"USS_50"},
-    "2D": {"0F1E40":"ASDA_I01","0F2030":"VSG_I01"},
-    "2E": {"0F1550":"PCU_10","0F1D90":"PCU_F15","0F22E0":"PCU_G11"},
-    "30": {"0F16A0":"EPS_25","0F1800":"EPS_20","0F18C0":"EPS_10","0F1980":"EPS_I1","0F1E80":"EPS_TK02","0F2020":"EPS_G11","0F2400":"EPS_G01","0F2580":"EPS_G05","0F28D0":"EPS_U06","0F2A40":"EPS_I20","0F3040":"EPS_G45","0F34D0":"EPS_BO02","0F3580":"EPS_TK05"},
-    "31": {"0F1700":"MMC2","0F2B60":"BAT12HAF"},
-    "32": {"0F20B0":"CSM3","0F20B4":"CSM4","0F20B8":"CSM4R","0F2EC0":"BCP01_AP"},
-    "34": {"0F2300":"CHRO_F56"},
-    "35": {"0F1C00":"TBX5_01"},
-    "36": {"0F15D0":"CMEDIA","0F3170":"EVSV_V01"},
-    "37": {"0F14D0":"AMPT07","0F14E0":"AMPH07","0F1520":"AMPT10","0F1530":"AMPH10","0F18D0":"AMPTLR13","0F19B0":"AMPHHB20","0F1B70":"AMPTHB10","0F1E50":"AMPTHB32","0F1E60":"AMPHHI12","0F2590":"RAM01","0F3060":"MARS01"},
-    "38": {"0F1110":"EHC_01","0F1540":"EHC2RR4","0F2750":"CHC01"},
-    "39": {"0F1120":"ICMV","0F2520":"VIP_G05","0F2530":"VIP_G05","0F2860":"VIP_G30N","0F2A00":"VIP_I20"},
     "3A": {"0F17A0":"EME_10","0F1D60":"EME_I12","0F1DE0":"EME_F18","0F1DF0":"EME_F45","0F1E90":"EME_PSA","0F2060":"EME_G12","0F2340":"CCU_01","0F2341":"CCU_01B","0F2342":"CCU_01C","0F2343":"CCU_01D","0F2480":"EME_F30","0F2DB0":"CCU_22","0F2DB1":"CCU_22B","0F2DB2":"CCU_22C","0F2DB3":"CCU_22D","0F2DC0":"CCU_P1","0F2DC1":"CCU_P1B","0F2DC2":"CCU_P1C","0F2DC3":"CCU_P1D","0F3030":"GWM_VCU1","0F3130":"EME_G20","0F32B0":"CCU_FCEV"},
-    "3B": {"0F32E0":"TEE3_60"},
-    "3C": {"0F24A0":"CDM02SL","0F31A0":"IPF1_FAR","0F31C0":"IPF1_DAF"},
-    "3D": {"0F1260":"HUD_01","0F24B0":"CDM02SR","0F31B0":"IPF1_HVM"},
-    "3E": {"0F1688":"ACP_RRS2","0F3150":"LIBB_12V"},
-    "3F": {"0F1BB0":"ASD_10","0F1F40":"ASD_I12"},
-    "40": {"0F1000":"CAS4","0F1001":"CAS4_2","0F16B0":"FEM_20","0F19C0":"BDC","0F2050":"BDC_G11","0F2680":"BDC_G05","0F31F0":"IPB_APP1"},
-    "41": {"0F1B00":"TMS3_L","0F3320":"WCM_BF"},
-    "42": {"0F1B10":"TMS3_R","0F29C0":"SRR40ECU"},
-    "43": {"0F1B20":"LHM2_L","0F1E20":"FLE_L","0F1E28":"FLE02_L","0F2200":"FLM01_L","0F26C0":"FLM02_L","0F26C8":"FLM02X_L","0F26CC":"FLM2_1_L","0F2E30":"FLM03_L","0F3450":"CCE_VL"},
-    "44": {"0F1B30":"LHM2_R","0F1E30":"FLE_R","0F1E38":"FLE02_R","0F2210":"FLM01_R","0F26D0":"FLM02_R","0F26D8":"FLM02X_R","0F26DC":"FLM2_1_R","0F2E40":"FLM03_R","0F3460":"CCE_VR"},
-    "45": {"0F2320":"DCS01","0F33D0":"SHM_CP"},
-    "46": {"0F1B40":"GZAL01","0F2A90":"WCA_V","0F3330":"WCM_FA"},
-    "47": {"0F1B50":"GZAR01","0F2AA0":"WCA_H","0F3340":"WCM_H1"},
-    "48": {"0F11D0":"VSW_01","0F3350":"WCM_H2"},
-    "49": {"0F1500":"SEC1","0F2470":"SEC1_F46","0F2BF0":"SEC1_G20","0F30E0":"SFS_G60"},
-    "4A": {"0F1510":"SEC2"},
-    "4B": {"0F1320":"TVM_01","0F1790":"TVM_01","0F1A60":"TVM2","0F2310":"TVM2_T2"},
-    "4C": {"0F2CA0":"USS_50S"},
-    "4D": {"0F10B0":"EMA_LI","0F1948":"REMA_LI"},
-    "4E": {"0F10C0":"EMA_RE","0F1948":"REMA_RE"},
-    "4F": {"0F2300":"LEM_G11","0F33E0":"SHM_MK"},
-    "50": {"0F1750":"DWA_12","0F2650":"DWA_G14"},
-    "51": {"0F29B0":"VSG_H"},
-    "53": {"0F2140":"SPNM_VL","0F2CF0":"SPNM02VL","0F2F50":"SPNM03VL","0F30F0":"SPNM04VL"},
-    "54": {"0F2720":"PCU48","0F2C00":"PCU48_2","0F34E0":"PCU48_3"},
-    "55": {"0F2840":"SGE48V","0F2910":"LEGE02","0F2918":"LEMA02HG","0F2D90":"LEZF04VB","0F2DA0":"LEZF04VC","0F2FC0":"LEMA02HL","0F3550":"LEZF04VE"},
-    "56": {"0F10E0":"FZD3","0F16D0":"FZD_20","0F1CF0":"FZD_F15","0F2090":"FZD_G11","0F27D0":"FZD_F40","0F2BE0":"FZD_I20","0F34B0":"ZIM_D"},
-    "57": {"0F11C0":"NIVI2","0F1290":"NIVI2N","0F1E10":"NIVI3"},
-    "58": {"0F2640":"SNG_RR11"},
-    "59": {"0F2140":"SPNM_VR","0F2150":"SPNM_VR","0F2D00":"SPNM02VR","0F2F60":"SPNM03VR","0F3100":"SPNM04VR"},
-    "5A": {"0F2140":"SPNM_HL","0F2F70":"SPNM03HL","0F3110":"SPNM04HL"},
-    "5B": {"0F2150":"SPNM_HR","0F2F80":"SPNM03HR","0F3120":"SPNM04HR"},
-    "5D": {"0F1350":"KAFAS01","0F1840":"KAFAS20","0F2160":"KAFASG11","0F24F0":"KAFAS04","0F2AB0":"ADCAM_L","0F2AC0":"ADCAM_M","0F3090":"ADCAM_M"},
-    "5E": {"0F12A0":"GWS_01","0F1580":"GW_RR4","0F1900":"GWS2","0F1D80":"GWS_F15","0F1DA0":"GWS_I01","0F2260":"GWS_G11","0F2262":"GWS_G11B","0F2268":"GWS_G11","0F2560":"GWS_G05K","0F26A0":"GWS_G05","0F26A8":"GWS_G05B","0F2CD0":"BZF_I20","0F2E20":"BZM_U06","0F3050":"TGL_U25","0F30C0":"BZM_F70","0F3310":"BIM_01","0F35F0":"BIM_02"},
-    "5F": {"0F1330":"FLA_01","0F17E0":"FLA_20","0F3160":"SWAG_01","0F33F0":"SWAG_02"},
     "60": {"0F1160":"KOMB01","0F1630":"KOMB25","0F1634":"KOMB25","0F1636":"KOMBRDCT","0F1638":"KOMB25","0F163A":"KOMBRDCT","0F163C":"KOMB25","0F1C30":"KOMB25","0F2070":"KOMB01","0F2080":"KOMB01","0F2270":"KOMB_G11","0F2280":"KOMB_G11","0F2360":"KOMB_G11","0F2390":"KOMB_G11","0F2440":"KOMB25","0F2450":"KOMB25","0F24C0":"KOMB_G11","0F2540":"KOMB_G11","0F25E0":"KOMB01","0F2710":"KOMBSP18","0F27B0":"KOMB_J29","0F2800":"KOMBSP18","0F2820":"KOMB_J29","0F28A0":"KOMBSP18","0F2B70":"KOMBSP21","0F2B74":"KOMBSP21","0F2B78":"KOMBSP21","0F2B80":"KOMBSP21","0F2B84":"KOMBSP21","0F2B90":"KOMBSP21","0F2B94":"KOMBSP21"},
-    "61": {"0F15E0":"CECALL","0F1A50":"TCB1","0F1DC0":"TPL","0F20C0":"ATM","0F2760":"ATM02","0F2780":"TCB4G","0F2A70":"WAVE_01","0F2A80":"WAVE_11","0F3220":"ICON_24","0F3360":"ICON_25","0F3370":"ICON_26"},
-    "63": {"0F12D0":"CIC","0F1580":"CHAMP2","0F15B0":"CICM","0F1770":"RAD12","0F1820":"ENTRY","0F1A30":"NBT","0F1BE0":"ENTRYNAV","0F1CD0":"RAD_UKL","0F2230":"NBTEVO","0F2330":"ENAVEVO","0F25B0":"HU_MGU","0F2700":"BIS01","0F2E50":"MGU_02_L","0F2E60":"MGU_02_A","0F3230":"IDCEVO25"},
-    "64": {"0F13B0":"PDC_01","0F1EE0":"PDC_F10"},
-    "65": {"0F2370":"ELV_G30"},
-    "66": {"0F3510":"V2X_01"},
-    "67": {"0F11F0":"ZBE_01","0F18B0":"ZBEL20","0F1990":"ZBE_01","0F1C10":"ZBE5_01","0F2290":"ZBE6","0F2690":"ZBE7","0F2770":"ZBE6M","0F2CC0":"ZBE_RMT"},
-    "68": {"0F1200":"ZBEF01","0F1590":"ACF_01","0F19A0":"ZBEF01","0F1C20":"ZBE5F01","0F22A0":"ZBEF6"},
-    "69": {"0F1220":"FAH_01","0F1960":"FAH_12","0F21F0":"FAH_G11","0F2CB0":"FAH_I20","0F33B0":"SHM_FAH"},
-    "6A": {"0F1220":"BFH_01","0F1960":"BFH_12","0F21F0":"BFH_G11","0F2CB0":"BFH_I20","0F33C0":"SHM_BFH"},
-    "6B": {"0F1170":"HKL_01","0F1930":"HKL_01"},
-    "6D": {"0F1220":"FAS_01","0F1960":"FAS_12","0F21F0":"FAS_G11","0F2CB0":"FAS_I20","0F3390":"SHM_FA"},
-    "6E": {"0F1220":"BFS_01","0F1960":"BFS_12","0F21F0":"BFS_G11","0F2CB0":"BFS_I20","0F33A0":"SHM_BF"},
-    "6F": {"0F2880":"TEE2_01","0F2881":"TEE2_01B","0F2882":"TEE2_01C","0F2883":"TEE2_01D","0F32D0":"TEE2_60","0F3300":"TEE2_61"},
-    "71": {"0F1340":"AHM_01","0F1CB0":"AAG_F15","0F2A60":"AAG_02","0F3570":"AAG_03"},
-    "72": {"0F10D0":"FRM3","0F16C0":"REM_20","0F2738":"TSG_FA","0F3400":"TSG02_FA"},
-    "73": {"0F1150":"CID_01","0F13D0":"CID_01T","0F17D0":"CID_25"},
-    "74": {"0F1490":"CID_01R1","0F2748":"TSG_BF","0F3410":"TSG02_BF"},
-    "75": {"0F14A0":"CID_01R2","0F2730":"TSG_FAH","0F3420":"TSG2_FAH"},
-    "76": {"0F1660":"VDC_25","0F1F50":"VDP_G11","0F2A20":"CVC_I20","0F3590":"CVC_02"},
-    "77": {"0F11E8":"TRSVC_RR","0F2740":"TSG_BFH","0F3430":"TSG2_BFH"},
-    "78": {"0F1190":"IHKA01","0F1198":"IHKA01","0F1600":"IHKA25","0F1608":"IHKA25_2","0F1610":"IHKA25","0F1618":"IHKA25_2","0F1680":"IHKARR4","0F17C0":"IHKA20","0F1C70":"IHX_I1","0F1D70":"IHKA_F15","0F1D78":"IHKA_F15","0F21B0":"IHKA_G11","0F2620":"IHKA1RR","0F2628":"IHKARR25","0F2830":"IHKA_G05","0F2838":"IHKA_G09"},
-    "79": {"0F11A0":"FKA_01","0F11A8":"FKA_01","0F1D40":"FKA_F15"},
-    "7A": {"0F1F60":"AFP_G11"},
-    "7B": {"0F11B0":"HKA_02","0F21C0":"HKA_G12","0F2630":"IHKA2RR","0F27C0":"HKA_G07"},
-    "7C": {"0F2920":"PM25"},
-    "7D": {"03071B":"BAC4_ETH"},
-    "7E": {"03071B":"BAC4_CAN"},
-    "7F": {"03071B":"BAC4_FR"},
-    "80": {"0F2BC0":"FRR_30HL"},
-    "81": {"0F2BD0":"FRR_30HR"},
-    "83": {"03071B":"ABAC_ETH"},
-    "84": {"0F2EA0":"FZD40IRK"},
-    "90": {"0F2950":"HPAD_SC","0F30A0":"MPADH_SC","0F3200":"IPN10_M"},
-    "91": {"0F2960":"HPAD_FPP","0F30B0":"MPADH_PP","0F3210":"IPN10_P"},
-    "92": {"0F2970":"HPAD_SPP"},
-    "93": {"0F2D10":"HPAD_I1A"},
-    "94": {"0F2D20":"HPAD_I2A"},
-    "96": {"0F2D30":"HPAD_I1B"},
-    "97": {"0F2D40":"HPAD_I2B"},
-    "98": {"0F2F10":"RSE022CR"},
-    "99": {"0F2AF0":"LIDAR1VM"},
-    "9A": {"0F2F10":"RSE022LS"},
-    "9B": {"0F2F10":"RSE022RS"},
-    "A0": {"0F2B00":"LIDAR1VL"},
-    "A1": {"0F2B10":"LIDAR1VR"},
-    "A2": {"0F2B20":"LIDAR1HL"},
-    "A3": {"0F2B30":"LIDAR1HR"},
-    "A5": {"0F1130":"RK_VL","0F2DF0":"BMT01HL"},
-    "A6": {"0F1130":"RK_VR","0F2DF0":"BMT01HR"},
-    "A7": {"0F1130":"RK_HL"},
-    "A8": {"0F1130":"RK_HR"},
-    "B0": {"0F2F90":"UPCP_SC"},
-    "B1": {"0F2FA0":"UPCP_FPP"},
-    "B2": {"0F2FB0":"UPCP_SPP"},
-    "B3": {"0F2ED0":"LIDAR1DH"},
-    "B4": {"0F2EE0":"LIDAR1DV"},
-    "B5": {"0F2EF0":"LIDAR1DL"},
-    "B6": {"0F2F00":"LIDAR1DR"},
   },
-  makes: {"1FA":"ford","1FB":"ford","1FC":"ford","1FD":"ford","1FM":"ford","1FT":"ford","1VW":"vwGroup","1ZV":"ford","2FA":"ford","2FM":"ford","2T1":"toyota","2T2":"toyota","2T3":"toyota","3FA":"ford","3FE":"ford","3FM":"ford","3VW":"vwGroup","4A3":"mitsubishi","4A4":"mitsubishi","4E3":"mitsubishi","4P3":"mitsubishi","4T1":"toyota","4T3":"toyota","4US":"bmw","5TB":"toyota","5TD":"toyota","5TF":"toyota","5UJ":"bmw","5UX":"bmw","5YM":"bmw","6FP":"ford","6MM":"mitsubishi","6T1":"toyota","6T3":"toyota","8AW":"vwGroup","93R":"toyota","9BW":"vwGroup","AAV":"vwGroup","AHT":"toyota","JA3":"mitsubishi","JA4":"mitsubishi","JE3":"mitsubishi","JE4":"mitsubishi","JE5":"mitsubishi","JE6":"mitsubishi","JMA":"mitsubishi","JMB":"mitsubishi","JMC":"mitsubishi","JMF":"mitsubishi","JMY":"mitsubishi","JT2":"toyota","JT3":"toyota","JT4":"toyota","JT6":"toyota","JT8":"toyota","JTA":"toyota","JTB":"toyota","JTD":"toyota","JTE":"toyota","JTF":"toyota","JTG":"toyota","JTH":"toyota","JTJ":"toyota","JTK":"toyota","JTL":"toyota","JTM":"toyota","JTN":"toyota","JTP":"toyota","LBV":"bmw","LL6":"mitsubishi","LVV":"toyota","MK2":"mitsubishi","ML3":"mitsubishi","MMA":"mitsubishi","MMB":"mitsubishi","MMC":"mitsubishi","MMD":"mitsubishi","MME":"mitsubishi","MMT":"mitsubishi","MNA":"ford","MNB":"ford","MNC":"ford","MPB":"ford","MR0":"toyota","MR1":"toyota","MR2":"toyota","MR3":"toyota","NMT":"toyota","SB1":"toyota","SCB":"vwGroup","TMB":"vwGroup","TRU":"vwGroup","VNK":"toyota","VSS":"vwGroup","VWV":"vwGroup","WA1":"vwGroup","WAP":"vwGroup","WAU":"vwGroup","WB1":"bmw","WBA":"bmw","WBS":"bmw","WBY":"bmw","WF0":"ford","WMW":"bmw","WMZ":"bmw","WP0":"porsche","WP1":"porsche","WU1":"vwGroup","WUA":"vwGroup","WV1":"vwGroup","WV2":"vwGroup","WVG":"vwGroup","WVW":"vwGroup","X2M":"mitsubishi","X4X":"bmw","XMC":"mitsubishi","XMD":"mitsubishi","XW8":"vwGroup","YAR":"toyota","Z8T":"mitsubishi","ZHW":"vwGroup"},
+  makes: {"1FA":"ford","1FB":"ford","1FC":"ford","1FD":"ford","1FM":"ford","1FT":"ford","1VW":"vwGroup","1ZV":"ford","2FA":"ford","2FM":"ford","2T1":"toyota","2T2":"toyota","2T3":"toyota","3FA":"ford","3FE":"ford","3FM":"ford","3MF":"bmw","3MW":"bmw","3VW":"vwGroup","4A3":"mitsubishi","4A4":"mitsubishi","4E3":"mitsubishi","4P3":"mitsubishi","4T1":"toyota","4T3":"toyota","4US":"bmw","5TB":"toyota","5TD":"toyota","5TF":"toyota","5UJ":"bmw","5UX":"bmw","5YM":"bmw","6FP":"ford","6MM":"mitsubishi","6T1":"toyota","6T3":"toyota","8AW":"vwGroup","93R":"toyota","9BW":"vwGroup","AAV":"vwGroup","AHT":"toyota","JA3":"mitsubishi","JA4":"mitsubishi","JE3":"mitsubishi","JE4":"mitsubishi","JE5":"mitsubishi","JE6":"mitsubishi","JMA":"mitsubishi","JMB":"mitsubishi","JMC":"mitsubishi","JMF":"mitsubishi","JMY":"mitsubishi","JT2":"toyota","JT3":"toyota","JT4":"toyota","JT6":"toyota","JT8":"toyota","JTA":"toyota","JTB":"toyota","JTD":"toyota","JTE":"toyota","JTF":"toyota","JTG":"toyota","JTH":"toyota","JTJ":"toyota","JTK":"toyota","JTL":"toyota","JTM":"toyota","JTN":"toyota","JTP":"toyota","LBV":"bmw","LL6":"mitsubishi","LVV":"toyota","MK2":"mitsubishi","ML3":"mitsubishi","MMA":"mitsubishi","MMB":"mitsubishi","MMC":"mitsubishi","MMD":"mitsubishi","MME":"mitsubishi","MMT":"mitsubishi","MNA":"ford","MNB":"ford","MNC":"ford","MPB":"ford","MR0":"toyota","MR1":"toyota","MR2":"toyota","MR3":"toyota","NMT":"toyota","SB1":"toyota","SCB":"vwGroup","TMB":"vwGroup","TRU":"vwGroup","VNK":"toyota","VSS":"vwGroup","VWV":"vwGroup","WA1":"vwGroup","WAP":"vwGroup","WAU":"vwGroup","WB1":"bmw","WB5":"bmw","WBA":"bmw","WBS":"bmw","WBX":"bmw","WBY":"bmw","WF0":"ford","WMW":"bmw","WMZ":"bmw","WP0":"porsche","WP1":"porsche","WU1":"vwGroup","WUA":"vwGroup","WV1":"vwGroup","WV2":"vwGroup","WVG":"vwGroup","WVW":"vwGroup","X2M":"mitsubishi","X4X":"bmw","XMC":"mitsubishi","XMD":"mitsubishi","XW8":"vwGroup","YAR":"toyota","Z8T":"mitsubishi","ZHW":"vwGroup"},
 };

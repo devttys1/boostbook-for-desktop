@@ -112,9 +112,13 @@ def test_real_server_on_its_chosen_port(car):
     threading.Thread(target=web.serve_forever, daemon=True).start()
     own = f"http://127.0.0.1:{web.server_port}"
     try:
-        def post(path, body, origin, ctype="application/json"):
+        # the page carries this start's secret, and every API call sends it.
+        with urllib.request.urlopen(own + "/", timeout=10) as r:
+            token = re.search(r'<meta name="boostbook-token" content="([^"]+)">', r.read().decode()).group(1)
+
+        def post(path, body, origin, ctype="application/json", token=token):
             req = urllib.request.Request(own + path, data=json.dumps(body).encode(), method="POST",
-                                         headers={"Content-Type": ctype, "Origin": origin})
+                                         headers={"Content-Type": ctype, "Origin": origin, "X-Boostbook-Token": token})
             try:
                 with urllib.request.urlopen(req, timeout=10) as r:
                     return r.status
@@ -125,6 +129,7 @@ def test_real_server_on_its_chosen_port(car):
         assert post("/api/cbs/reset", {"item": "oil"}, own, "text/plain") == 415
         assert hu.resets == 0
         assert post("/api/cbs", {}, own) == 200
+        assert post("/api/cbs/reset", {"item": "oil"}, own, token="") == 403  # no secret, no reset
         assert post("/api/cbs/reset", {"item": "oil"}, own) == 200
         assert post("/api/plan", write_body(), own) == 200
     finally:
@@ -136,7 +141,8 @@ def test_pages_send_json():
     # The page's one fetch helper: objects go as application/json; only the .tst import sends text.
     static = Path(__file__).parents[1] / "bmw_service_manager" / "static"
     js = (static / "app.js").read_text()
-    assert '{ "Content-Type": "application/json" }' in js
+    assert '"Content-Type": typeof body === "string" ? "text/plain" : "application/json"' in js
+    assert '"X-Boostbook-Token": TOKEN' in js  # every call carries the page's secret
     assert "JSON.stringify(body)" in js
     text_calls = re.findall(r'api\("([^"]+)", await file\.text\(\)', js)
     assert text_calls == ["/api/import/tst"]

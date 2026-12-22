@@ -6,9 +6,8 @@ import assert from "node:assert/strict";
 import { missing, fixtureText } from "./fixtures.mjs";
 import { parseLog, processLog, trackLine, at } from "../../bmw_service_manager/static/replay/drivelog.js";
 
-// 2 min of the 28 Nov drive (iPhone GPS + the car over ENET) the ticket's screenshot is from
-// (tests/fixtures/README.md).
-const FIXTURE = new URL("../fixtures/drive-x1-phone-chase.bblog.gz", import.meta.url);
+// 2 min of a drive (iPhone GPS + the car over ENET; a private fixture).
+const FIXTURE = new URL("../fixtures/private-ad54b5e5.bblog.gz", import.meta.url);
 const skip = missing(FIXTURE);
 const drive = skip ? null : processLog(parseLog(fixtureText(FIXTURE)));
 

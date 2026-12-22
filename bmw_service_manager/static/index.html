@@ -3,6 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="boostbook-token" content="">
   <title>Service History · Boostbook for Desktop</title>
   <link rel="icon" href="/static/boostbook-icon.svg" type="image/svg+xml">
   <link rel="preload" href="/static/vendor/fonts/inter.woff2" as="font" type="font/woff2" crossorigin>
@@ -81,14 +82,15 @@
       <div id="records"></div>
       <div class="read-box">
         <div class="row">
-          <button id="read-history" class="secondary">Read from the car</button>
-          <span class="tag">Experimental: not yet tested on a car</span>
+          <button id="read-history" class="secondary">Read from the car (diagnostics)</button>
+          <span class="tag">Experimental: an NBT Evo doesn't answer it</span>
         </div>
-        <p class="muted small">Asks the head unit (NBT Evo) for the service history it holds, and shows it here. It only reads: nothing is written and the head unit carries on as normal. Every request and answer goes to the Log, and each read is saved on this computer, the head unit's file too.</p>
+        <p class="muted small">Asks the head unit over diagnostics for the service history it holds, and shows it here. Tested on an NBT Evo: it doesn't hand its history to a diagnostic tester, so this read finds nothing there. Nothing is written. If the head unit gives no file name, the read puts it in its extended diagnostic session for a few seconds, then back to normal. Every request and answer goes to the Log, and each read is saved on this computer, the head unit's file too.</p>
         <pre id="read-output" class="output" hidden></pre>
         <div id="read-records"></div>
         <div id="read-copy" class="row" hidden>
           <button id="read-to-list" class="secondary">Copy these to the list above</button>
+          <button id="read-export-json" class="secondary">Export as .json</button>
         </div>
       </div>
     </section>
@@ -97,6 +99,7 @@
       <h2><span class="step">3</span>Write to head unit</h2>
       <div class="row">
         <label><input type="checkbox" id="erase"> Erase existing history first</label>
+        <span id="erase-asked" class="muted small" hidden>The imported file asks for an erase.</span>
         <label><input type="checkbox" id="reset" checked> Restart head unit afterwards</label>
       </div>
       <div class="row">
@@ -105,7 +108,8 @@
       </div>
       <div id="erase-confirm" class="confirm-panel" role="alertdialog" aria-labelledby="erase-confirm-title" aria-describedby="erase-confirm-text" hidden>
         <strong id="erase-confirm-title">Erase the head unit's service history?</strong>
-        <p id="erase-confirm-text">Every record on the head unit goes, the dealer's entries too. It can't be read first, so it can't be put back: afterwards the head unit holds only the <span id="erase-confirm-count"></span> in this list. A copy of this list is saved on this computer before the erase.</p>
+        <p id="erase-confirm-text">Every record on the head unit goes, the dealer's entries too. It isn't read first, so it can't be put back: afterwards the head unit holds only the <span id="erase-confirm-count"></span> in this list. A copy of this list is saved on this computer before the erase.</p>
+        <div id="erase-confirm-extra"></div>
         <div class="row">
           <button id="erase-go" class="danger">Erase and write</button>
           <button id="erase-cancel" class="secondary">Cancel</button>
@@ -115,7 +119,7 @@
       <div id="write-rest" class="row" hidden>
         <button id="write-remaining" class="danger">Write the remaining records</button>
       </div>
-      <p class="warn">The head unit's existing history cannot be read back. Erasing it is permanent, so back up your service records on the head unit before writing.</p>
+      <p class="warn">An erase is permanent. To keep a copy of the head unit's own history, use Read from the car first (an NBT Evo doesn't answer it), or note the records down before writing.</p>
     </section>
 
     <section class="card">

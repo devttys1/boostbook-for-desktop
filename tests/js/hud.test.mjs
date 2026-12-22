@@ -1,11 +1,11 @@
-// Drive Replay's readout on an F20 logger drive (tests/fixtures/drive-f20-a.bblog.gz).
+// Drive Replay's readout on an F20 logger drive (a private fixture).
 // node --test tests/js/*.test.mjs
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { missing, fixtureText } from "./fixtures.mjs";
 import { parseLog, processLog, value, at, before, hudRows, speedAt, hasValues } from "../../bmw_service_manager/static/replay/drivelog.js";
 
-const FIXTURE = new URL("../fixtures/drive-f20-a.bblog.gz", import.meta.url);
+const FIXTURE = new URL("../fixtures/private-80d2bd26.bblog.gz", import.meta.url);
 const skip = missing(FIXTURE);
 const text = fixtureText(FIXTURE);
 const raw = skip ? null : parseLog(text);

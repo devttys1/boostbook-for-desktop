@@ -170,8 +170,8 @@ function sharpenTerrain(map) {
 
 /** The car, drawn into the map's own WebGL context, at the drive's position. */
 class CarLayer {
-  constructor(options) {
-    this.id = "car";
+  constructor(options, id = "car") {
+    this.id = id;
     this.type = "custom";
     this.renderingMode = "3d";
     this.options = options;
@@ -187,7 +187,7 @@ class CarLayer {
     const sun = new THREE.DirectionalLight(0xffffff, 2.2);
     sun.position.set(30, -20, 60);
     this.scene.add(sun);
-    this.car = buildCar(this.options);
+    this.car = this.build();
     this.scene.add(this.car.root);
     this.renderer = new THREE.WebGLRenderer({ canvas: map.getCanvas(), context: gl, antialias: true });
     this.renderer.autoClear = false;
@@ -198,9 +198,27 @@ class CarLayer {
     this.options = { ...this.options, model, paintCode };
     if (!this.scene) return;
     this.scene.remove(this.car.root);
-    this.car = buildCar(this.options);
+    this.car = this.build();
     this.scene.add(this.car.root);
     this.map.triggerRepaint();
+  }
+
+  /** The car; the ghost's see-through, its own materials so the car's stay as they are. */
+  build() {
+    const car = buildCar(this.options);
+    if (this.options.ghost) {
+      car.root.traverse((o) => {
+        if (!o.material) return;
+        o.material = (Array.isArray(o.material) ? o.material : [o.material]).map((m) => {
+          const g = m.clone();
+          g.transparent = true; g.opacity = 0.38; g.depthWrite = false;
+          g.color?.lerp(new THREE.Color(0x9fe8ff), 0.6);
+          return g;
+        });
+        if (o.material.length === 1) o.material = o.material[0];
+      });
+    }
+    return car;
   }
 
   render(gl, matrix) {
@@ -266,13 +284,20 @@ export class ReplayMap {
     // car (on the iPhone, the map sat at the start while the slider moved on).
     this.map.addControl(new ScaleBar(), "bottom-left");
     // Missing imagery is expected (imageryTile); anything else, MapLibre's way, in the console.
+    // A failed tile draws nothing, so MapLibre doesn't draw again: offline, where every tile fails, its "load"
+    // (this.ready below) waited for a frame that never came, and an opened drive's map never got its car or line
+    // until something moved. Another frame, in which MapLibre sees everything is in.
     this.map.on("error", (e) => {
       if (!(e.error instanceof NoImagery || e.error?.message?.startsWith("No imagery"))) console.error(e.error);
+      this.map.triggerRepaint();
     });
     // Every setTerrain makes a new render-to-texture pool at MapLibre's own size: sharpen each.
     this.map.on("terrain", () => sharpenTerrain(this.map));
     this.carLayer = new CarLayer({ driven, xdrive, paint: 0x8f9cab });
+    // another lap's car, see-through, beside this one.
+    this.ghostLayer = new CarLayer({ driven, xdrive, paint: 0x8f9cab, ghost: true }, "ghost");
     this.ready = new Promise((resolve) => this.map.on("load", () => {
+      this.map.addLayer(this.ghostLayer);
       this.map.addLayer(this.carLayer);
       resolve();
     }));
@@ -442,11 +467,13 @@ export class ReplayMap {
   }
 
   /** The car at `pose` ({lat, lon, heading, pitch, roll}) and the camera after it. */
-  show(pose, carState) {
+  show(pose, carState, ghost = null) {
     this.carLayer.pose = pose;
     // Never smaller than about 34 pixels long, so it can be found zoomed out.
     const mpp = 40075016.686 * Math.cos(pose.lat * Math.PI / 180) / (512 * 2 ** this.map.getZoom());
     this.carLayer.size = Math.max(1, (48 * mpp) / 4.44);
+    this.ghostLayer.pose = ghost;
+    this.ghostLayer.size = this.carLayer.size;
     if (this.carLayer.car) this.carLayer.car.update(carState);
     if (this.mode === "chase") {
       this.map.jumpTo({ center: [pose.lon, pose.lat], bearing: pose.heading });

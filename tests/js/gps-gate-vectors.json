@@ -1,0 +1,28 @@
+{
+  "about": "The GPS gate's cases, read by the app's GpsGate tests and the web replay's (gpsgate.test.mjs), so the two gates stay the same. Made-up places. receiver: hAcc m, sAcc m/s, sats -> why (null: let through). judge: steps in order; car = the car's own speed km/h; fix -> keep (as given), held (at the place of the fix named, its own speed kept) or drop (why).",
+  "receiver": [
+    { "hAcc": 3, "sAcc": 0.3, "sats": 12, "why": null },
+    { "hAcc": 42, "sAcc": 0.3, "sats": 12, "why": "accuracy over 10 m" },
+    { "hAcc": -1, "sAcc": 0.3, "sats": 12, "why": "accuracy over 10 m" },
+    { "hAcc": 3, "sAcc": 2.5, "sats": 12, "why": "speed accuracy over 2 m/s" },
+    { "hAcc": 4, "sAcc": 0.3, "sats": 4, "why": "fewer than 6 satellites" },
+    { "hAcc": 3, "sAcc": 0.3, "sats": 5, "why": null },
+    { "hAcc": 0.8, "sAcc": 0.3, "sats": 4, "why": null }
+  ],
+  "judge": [
+    {
+      "name": "parked, then a standing start",
+      "steps": [
+        { "t": 0.0, "car": 0 },
+        { "t": 0.1, "fix": { "name": "A", "lat": 10.0, "lon": 20.0, "kmh": 1, "hAcc": 1 }, "expect": "keep" },
+        { "t": 0.6, "fix": { "name": "B", "lat": 10.000005, "lon": 20.0, "kmh": 2.5, "hAcc": 1 }, "expect": "held", "at": "A" },
+        { "t": 1.1, "fix": { "name": "C", "lat": 10.0, "lon": 20.0001, "kmh": 40, "hAcc": 1 }, "expect": "drop", "why": "moving while the car was parked" },
+        { "t": 1.6, "fix": { "name": "D", "lat": 10.0, "lon": 20.0, "kmh": 5, "hAcc": 4 }, "expect": "drop", "why": "moving while the car was parked" },
+        { "t": 2.0, "car": 0 },
+        { "t": 2.1, "fix": { "name": "E", "lat": 10.00001, "lon": 20.0, "kmh": 5, "hAcc": 1 }, "expect": "keep" },
+        { "t": 2.5, "car": 30 },
+        { "t": 3.0, "fix": { "name": "F", "lat": 10.0001, "lon": 20.0, "kmh": 30, "hAcc": 1 }, "expect": "keep" }
+      ]
+    }
+  ]
+}

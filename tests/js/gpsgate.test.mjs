@@ -2,6 +2,7 @@
 // node --test tests/js/*.test.mjs
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { blrToLog, crc16, receiverWhy, GpsGate } from "../../bmw_service_manager/static/replay/blr.js";
 import { RECORD_TYPE } from "../../bmw_service_manager/static/replay/blr-schema.js";
 
@@ -33,7 +34,8 @@ test("the receiver's figures: hAcc over 10 m, sAcc over 2 m/s, under 6 satellite
   assert.equal(receiverWhy({ horizontalAccuracy: 3, speedAccuracy: 0.3, satellites: 12 }), null);
   assert.equal(receiverWhy({ horizontalAccuracy: 42, speedAccuracy: 0.3, satellites: 12 }), "accuracy over 10 m");
   assert.equal(receiverWhy({ horizontalAccuracy: 3, speedAccuracy: 2.5, satellites: 12 }), "speed accuracy over 2 m/s");
-  assert.equal(receiverWhy({ horizontalAccuracy: 3, speedAccuracy: 0.3, satellites: 4 }), "fewer than 6 satellites");
+  assert.equal(receiverWhy({ horizontalAccuracy: 4, speedAccuracy: 0.3, satellites: 4 }), "fewer than 6 satellites");
+  assert.equal(receiverWhy({ horizontalAccuracy: 3, speedAccuracy: 0.3, satellites: 4 }), null, "a precise fix from few satellites stays");
 });
 
 test("parked, a fix racing off is dropped, slow ones held at the first; moving again, all kept", () => {
@@ -61,4 +63,32 @@ test("moving, nothing is held", () => {
   g.car(50, 0);
   const f = { lat: 10, lon: 20, speed: 14, horizontalAccuracy: 1 };
   assert.deepEqual(g.judge(f, 0.5), { keep: f });
+});
+
+// the app's gate since from the vectors the Swift gate reads too (tests/js/gps-gate-vectors.json).
+const vectors = JSON.parse(readFileSync(new URL("./gps-gate-vectors.json", import.meta.url), "utf8"));
+
+test("the receiver's figures, as the app's GpsGate (under 6 satellites only with hAcc over 3 m)", () => {
+  for (const c of vectors.receiver) {
+    assert.equal(receiverWhy({ horizontalAccuracy: c.hAcc, speedAccuracy: c.sAcc, satellites: c.sats }), c.why,
+      `hAcc ${c.hAcc} sAcc ${c.sAcc} sats ${c.sats}`);
+  }
+});
+
+test("parked, a held fix keeps its own speed (the place only), as the app's GpsGate", () => {
+  for (const v of vectors.judge) {
+    const g = new GpsGate();
+    const seen = new Map();
+    for (const s of v.steps) {
+      if (s.car !== undefined) { g.car(s.car, s.t); continue; }
+      const f = { lat: s.fix.lat, lon: s.fix.lon, speed: s.fix.kmh / 3.6, horizontalAccuracy: s.fix.hAcc };
+      seen.set(s.fix.name, f);
+      const r = g.judge(f, s.t);
+      const what = `${v.name}: ${s.fix.name}`;
+      if (s.expect === "drop") { assert.deepEqual(r, { drop: s.why }, what); continue; }
+      assert.ok(r.keep, what);
+      const at = s.expect === "held" ? seen.get(s.at) : f;
+      assert.deepEqual([r.keep.lat, r.keep.lon, r.keep.speed], [at.lat, at.lon, f.speed], what);
+    }
+  }
 });

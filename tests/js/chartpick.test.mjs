@@ -7,7 +7,7 @@ import { parseLog, processLog } from "../../bmw_service_manager/static/replay/dr
 import { MAX_LINES, usualChart, chartGroups, addNames, chartKey, firstChart, matches } from "../../bmw_service_manager/static/replay/chartpick.js";
 
 // The X1's DME values through F303 (tests/fixtures/README.md): many values, in groups.
-const FIXTURE = new URL("../fixtures/logger-drive-x1-f303.bblog.gz", import.meta.url);
+const FIXTURE = new URL("../fixtures/private-b2b30447.bblog.gz", import.meta.url);
 const skip = missing(FIXTURE);
 const drive = skip ? null : processLog(parseLog(fixtureText(FIXTURE)));
 const every = skip ? [] : [...drive.phone, ...drive.channels].map((c) => c.name);

@@ -11,16 +11,19 @@ function log(line) {
   el.scrollTop = el.scrollHeight;
 }
 
+// The secret this start of the tool gave the page; the server refuses an API call without it.
+const TOKEN = document.querySelector('meta[name="boostbook-token"]')?.content || "";
+
 async function api(path, body, { text = false } = {}) {
   const res = await fetch(path, {
     method: body === undefined ? "GET" : "POST",
-    headers: typeof body === "string" ? { "Content-Type": "text/plain" } : { "Content-Type": "application/json" },
+    headers: { "Content-Type": typeof body === "string" ? "text/plain" : "application/json", "X-Boostbook-Token": TOKEN },
     body: body === undefined ? undefined : typeof body === "string" ? body : JSON.stringify(body),
   });
   if (!res.ok) {
-    let msg = res.statusText;
-    try { msg = (await res.json()).error || msg; } catch { /* not JSON */ }
-    throw new Error(msg);
+    let data = {};
+    try { data = await res.json(); } catch { /* not JSON */ }
+    throw Object.assign(new Error(data.error || res.statusText), { data });
   }
   return text ? res.text() : res.json();
 }
@@ -351,8 +354,70 @@ async function resetCbs(item) {
   log(lines.join("\n"));
 }
 
+// The erase panel, for every write that replaces the history. The write over the diagnostic line uses the panel's own
+// words (index.html); another one passes its own text, and may add `extra` (an element) and hold the button until ready.
+let eraseWords = null;  // the panel's own title, text and button
+let eraseAnswer = null;  // what "Erase and write" does while the panel is open
+
+function askErase({ title, html, go, extra, onGo } = {}) {
+  const panel = $("#erase-confirm"), text = $("#erase-confirm-text"), button = $("#erase-go");
+  eraseWords ??= { title: $("#erase-confirm-title").textContent, html: text.innerHTML, go: button.textContent };
+  $("#erase-confirm-title").textContent = title || eraseWords.title;
+  text.innerHTML = html || eraseWords.html;
+  button.textContent = go || eraseWords.go;
+  button.disabled = false;
+  const slot = $("#erase-confirm-extra");
+  slot.replaceChildren(...(extra ? [extra] : []));
+  eraseAnswer = onGo;
+  $("#write-rest").hidden = true;
+  panel.hidden = false;
+  panel.scrollIntoView({ block: "nearest", behavior: "smooth" });
+  $("#erase-cancel").focus();
+}
+
+// Extra fields for a write, added by an optional part of the page.
+let writeExtras = () => ({});
+
 function writeBody() {
-  return { ...connection(), records, erase: $("#erase").checked, reset: $("#reset").checked, vin: $("#vin").value.trim() };
+  return { ...connection(), records, erase: $("#erase").checked, reset: $("#reset").checked, vin: $("#vin").value.trim(), ...writeExtras() };
+}
+
+// a read of the head unit's own history (whichever way it was read), shown under the read buttons as the list's
+// own cards (read-only), with Copy to the list. Every step goes to the Log; the read is saved on this computer.
+let readRecords = [];
+
+function clearHeadUnitRead() {
+  $("#read-records").innerHTML = "";
+  $("#read-copy").hidden = true;
+  readRecords = [];
+}
+
+function showHeadUnitRead({ read, frames, saved }) {
+  const readOut = $("#read-output"), readList = $("#read-records");
+  clearHeadUnitRead();
+  logFrames(frames);
+  for (const s of read.steps) log(`${s.ok ? "OK  " : "FAIL"} ${s.label}: → ${s.request}  ← ${s.response || "(no answer)"}${s.detail ? `  (${s.detail})` : ""}`);
+  if (read.filename) log(`File name: ${read.filename} (${read.filename_how})`);
+  if (read.bytes !== null) log(`File bytes: ${read.bytes}${read.file_size !== null ? ` (the head unit said ${read.file_size})` : ""}`);
+  log(read.text);
+  const ok = read.stage === "read";
+  const lines = [ok ? escapeHtml(read.text) : `<span class="err">${escapeHtml(read.text)}</span>`];
+  for (const s of read.steps.filter((x) => !x.ok)) lines.push(`${escapeHtml(s.label)}: ${escapeHtml(s.detail || s.response)}`);
+  if (read.hex_dump) lines.push(escapeHtml(read.hex_dump));
+  lines.push(`Saved: ${escapeHtml(Object.values(saved).join(", "))}`);
+  show(readOut, lines);
+  log(`Read saved: ${Object.values(saved).join(", ")}`);
+  readRecords = read.records || [];
+  for (const rec of readRecords) {
+    const node = $("#record-tpl").content.firstElementChild.cloneNode(true);
+    node.querySelector(".rec-actions").remove();
+    node.querySelector(".rec-edit").remove();
+    renderSummary(node, rec);
+    // Byte 9 as the head unit has it: anything but 0 or 1 is shown as it came.
+    if (rec.dealer_flag !== 0 && rec.dealer_flag !== 1) node.querySelector(".dealer").insertAdjacentText("beforeend", ` (dealer flag ${rec.dealer_flag})`);
+    readList.appendChild(node);
+  }
+  $("#read-copy").hidden = !readRecords.length;
 }
 
 /** "Version 1.5.0 is out": a line with a link to download it, while the check is on (remembered here). */
@@ -386,6 +451,12 @@ async function init() {
   }
   render();
   $("#version").textContent = meta.version;
+  // A private build's add-ons bring their own parts of the page (a published copy has none).
+  for (const src of meta.page_scripts || []) {
+    const part = document.createElement("script");
+    part.src = src;
+    document.body.appendChild(part);
+  }
   setUpUpdateCheck();
   checkStatus();
   setInterval(checkStatus, 4000);
@@ -446,9 +517,11 @@ async function init() {
     try {
       const res = await api("/api/import/tst", await file.text());
       records = res.records;
-      $("#erase").checked = res.erase;
+      // The file can ask for an erase, but the box is left as it was: an erase is only ever the user's choice.
+      $("#erase-asked").hidden = !res.erase;
       render();
       log(`Imported ${records.length} records from ${file.name}`);
+      if (res.erase) log(`${file.name} asks for an erase. Tick "Erase existing history first" to do one.`);
     } catch (err) { log(`ERROR: ${err.message}`); }
     e.target.value = "";
   });
@@ -470,13 +543,14 @@ async function init() {
     download("service-history.tst", await api("/api/export/tst", writeBody(), { text: true }), "text/plain");
   }));
 
-  // The same format as Stampbook's exports, so either app can import the other's file.
-  $("#export-json").addEventListener("click", () => {
+  // The same format as Stampbook's exports, so either app can import the other's file (and the Boostbook app reads it).
+  function exportHistoryJson(recs) {
     const vin = $("#vin").value.trim().toUpperCase();
-    const file = { format: "stampbook-history", version: 1, saved: new Date().toISOString(), records };
+    const file = { format: "stampbook-history", version: 1, saved: new Date().toISOString(), records: recs };
     if (vin) file.vin = vin;
     download(`${vin ? `${vin} ` : ""}service history ${today()}.json`, JSON.stringify(file, null, 2), "application/json");
-  });
+  }
+  $("#export-json").addEventListener("click", () => exportHistoryJson(records));
 
   let qr = { svgs: [], at: 0 };
   const showQr = () => {
@@ -518,7 +592,7 @@ async function init() {
     eraseConfirm.hidden = true;
     writeRest.hidden = true;
     show(writeOut, ["Writing service history…"]);
-    const { results, frames, backup, outcome } = await api("/api/write", body);
+    const { results, frames, backup, outcome, head_unit_backup: headUnitBackup } = await api("/api/write", body);
     logFrames(frames);
     // "answered, result unknown" is not a success: the history can't be read back to check.
     const mark = (r) => (!r.ok ? "FAIL" : r.confirmed === false ? "??  " : "OK  ");
@@ -528,10 +602,12 @@ async function init() {
       : "The head unit answered every step, but didn't confirm each one: check its Service history screen.");
     if (outcome) lines.push(outcome.stopped ? `<span class="err">${escapeHtml(outcome.text)}</span>` : escapeHtml(outcome.text));
     if (backup) lines.push(`A copy of the list was saved before the erase: ${escapeHtml(backup)} (Import JSON reads it back).`);
+    if (headUnitBackup) lines.push(`The head unit's own history was read and saved before the erase: ${escapeHtml(Object.values(headUnitBackup).join(", "))}`);
     show(writeOut, lines);
     for (const r of results) log(`${mark(r)} ${r.label}: ${r.detail}`);
     if (outcome) log(outcome.text);
     if (backup) log(`Copy saved before the erase: ${backup}`);
+    if (headUnitBackup) log(`Head unit's history saved before the erase: ${Object.values(headUnitBackup).join(", ")}`);
     remaining = outcome && outcome.stopped ? outcome.remaining : [];
     if (remaining.length) {
       $("#write-remaining").textContent = `Write the remaining ${remaining.length === 1 ? "record" : `${remaining.length} records`}`;
@@ -541,56 +617,35 @@ async function init() {
 
   armed($("#write"), "Click again to write", async () => {
     if (!$("#erase").checked) return writeToCar(writeBody());
+    askErase({ onGo: (e) => busy(e.target, () => writeToCar(writeBody()), writeOut) });
     $("#erase-confirm-count").textContent = records.length === 1 ? "1 record" : `${records.length} records`;
-    writeRest.hidden = true;
-    eraseConfirm.hidden = false;
-    eraseConfirm.scrollIntoView({ block: "nearest", behavior: "smooth" });
-    $("#erase-cancel").focus();
   }, writeOut);
   $("#erase-cancel").addEventListener("click", () => { eraseConfirm.hidden = true; log("Erase cancelled: nothing was sent."); });
-  $("#erase-go").addEventListener("click", (e) => busy(e.target, () => writeToCar(writeBody()), writeOut));
+  $("#erase-go").addEventListener("click", (e) => eraseAnswer?.(e));
   // Never erases: adds the records a stopped write didn't get to, after the ones already there.
   $("#write-remaining").addEventListener("click", (e) => busy(e.target,
     () => writeToCar({ ...writeBody(), records: remaining, erase: false }), writeOut));
 
-  // experimental: the head unit's own history (F020, then the file it names). Read-only.
-  const readOut = $("#read-output"), readList = $("#read-records"), readCopy = $("#read-copy");
-  let readRecords = [];
+  // the head unit's own history over diagnostics (F020, then the file it names). Read-only. Tried on an NBT
+  // Evo (8 Dec 2026): it gives an external tester no file, so this finds nothing there; kept as the attempt it is.
   $("#read-history").addEventListener("click", (e) => busy(e.target, async () => {
-    readList.innerHTML = "";
-    readCopy.hidden = true;
-    readRecords = [];
-    show(readOut, ["Reading the head unit's service history…"]);
-    const { read, frames, saved } = await api("/api/read", { ...connection(), vin: $("#vin").value.trim() });
-    logFrames(frames);
-    for (const s of read.steps) log(`${s.ok ? "OK  " : "FAIL"} ${s.label}: → ${s.request}  ← ${s.response || "(no answer)"}${s.detail ? `  (${s.detail})` : ""}`);
-    if (read.filename) log(`File name: ${read.filename} (${read.filename_how})`);
-    if (read.bytes !== null) log(`File bytes: ${read.bytes}${read.file_size !== null ? ` (the head unit said ${read.file_size})` : ""}`);
-    log(read.text);
-    const ok = read.stage === "read";
-    const lines = [ok ? escapeHtml(read.text) : `<span class="err">${escapeHtml(read.text)}</span>`];
-    for (const s of read.steps.filter((x) => !x.ok)) lines.push(`${escapeHtml(s.label)}: ${escapeHtml(s.detail || s.response)}`);
-    if (read.hex_dump) lines.push(escapeHtml(read.hex_dump));
-    lines.push(`Saved: ${escapeHtml(Object.values(saved).join(", "))}`);
-    show(readOut, lines);
-    log(`Read saved: ${Object.values(saved).join(", ")}`);
-    readRecords = read.records || [];
-    for (const rec of readRecords) {
-      const node = $("#record-tpl").content.firstElementChild.cloneNode(true);
-      node.querySelector(".rec-actions").remove();
-      node.querySelector(".rec-edit").remove();
-      renderSummary(node, rec);
-      // Byte 9 as the head unit has it: anything but 0 or 1 is shown as it came.
-      if (rec.dealer_flag !== 0 && rec.dealer_flag !== 1) node.querySelector(".dealer").insertAdjacentText("beforeend", ` (dealer flag ${rec.dealer_flag})`);
-      readList.appendChild(node);
-    }
-    readCopy.hidden = !readRecords.length;
-  }, readOut));
+    clearHeadUnitRead();
+    show($("#read-output"), ["Reading the head unit's service history…"]);
+    showHeadUnitRead(await api("/api/read", { ...connection(), vin: $("#vin").value.trim() }));
+  }, $("#read-output")));
+  const readRecordsForExport = () => readRecords.map(({ dealer_flag, ...rec }) => JSON.parse(JSON.stringify(rec)));
   $("#read-to-list").addEventListener("click", () => {
-    const copies = readRecords.map(({ dealer_flag, ...rec }) => JSON.parse(JSON.stringify(rec)));
+    const copies = readRecordsForExport();
     records.push(...copies);
     log(`Copied ${copies.length} record${copies.length === 1 ? "" : "s"} read from the head unit to the list.`);
     render();
+  });
+  // Export the retrieved history straight to a .json file (the stampbook-history format the Boostbook app imports),
+  // without touching the list above.
+  $("#read-export-json").addEventListener("click", () => {
+    if (!readRecords.length) return;
+    exportHistoryJson(readRecordsForExport());
+    log(`Exported ${readRecords.length} record${readRecords.length === 1 ? "" : "s"} read from the head unit as .json.`);
   });
 
   $("#probe-routines").addEventListener("click", (e) => busy(e.target, async () => {

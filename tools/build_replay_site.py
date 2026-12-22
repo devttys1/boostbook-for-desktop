@@ -13,11 +13,13 @@ relative. Nothing the page uses comes from web.py's API:
     /static/cars/generic.glb                     replay/static/cars/generic.glb, always (our own)
     /static/sample-drive.bblog.gz                replay/static/sample-drive.bblog.gz
     / (service history), /overlay               not there: the links are taken off the page (HOSTED)
-    /api/…                                       never used by the replay page
+    /api/…                                       never used by the replay page, but for a shared drive
+                                                 (?share=<id>): the store's /api/hoonbook/shares/<id>,
+                                                 beside the hosted page
 
 The page reads `window.REPLAY_SITE` (static/replay/site.js) for what this copy may show.
 
-Options (each source's licence decides what may be included):
+Options (each set of imagery and models has its own licence):
     --car-models all|by|none   the 32 models (all), only those under CC BY (by), or none. Every
                                copy has the generic car (our own) for any car without one.
                                Default: none (most are CC BY-NC-SA, non-commercial).
@@ -127,7 +129,8 @@ def check(site: Path) -> None:
     """No call to the Python server anywhere in what's built, and every file the page names is there."""
     for f in site.rglob("*"):
         if f.suffix in {".js", ".css", ".html"}:
-            text = f.read_text(errors="replace")
+            # the store's share API (/api/hoonbook/shares, docs/hoonbook.md §8) is the hosted site's own server.
+            text = f.read_text(errors="replace").replace("`/api/hoonbook/shares/", "`<store share api>/")
             for bad in ('"/static/', "'/static/", "`/static/", "url(/static/", '"/api/', "`/api/", "'/api/"):
                 if bad in text:
                     sys.exit(f"{f.relative_to(site)} calls the Python server ({bad})")

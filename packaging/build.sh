@@ -6,7 +6,7 @@
 #   Boostbook-for-Desktop-<version>-Windows.zip     64-bit (x64; also runs on Windows on ARM)
 #   Boostbook-for-Desktop-<version>-Linux.tar.gz    x86_64 and aarch64 (glibc)
 # <version> is bmw_service_manager.__version__, e.g. 1.0.1.
-# Runs on a Mac or Linux (x86_64 or arm64) with curl, tar and zip; no Python needed. The macOS
+# Runs on a Mac or Linux (x86_64 or arm64) with curl, tar and zip; the tests need Python with pytest and Node. The macOS
 # download needs a Mac with the Xcode command line tools (swiftc, lipo, codesign).
 #   packaging/build.sh                  all three
 #   packaging/build.sh macOS            just one
@@ -14,6 +14,7 @@
 # uncommitted or untracked files in the app or packaging, checks each Python runtime against the SHA-256
 # pinned below (python-build-standalone's SHA256SUMS for the release), and installs the packages with
 # pip --require-hashes.
+# Before building, the web app's tests run (packaging/test-gate.sh; WAIVE_TESTS="why" skips them).
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -33,16 +34,37 @@ if [ -n "$(git status --porcelain --untracked-files=all -- bmw_service_manager p
     echo "Uncommitted or untracked files above: commit or remove them first. The downloads are built from HEAD only." >&2
     exit 1
 fi
+# The web app's tests (packaging/test-gate.sh: tests/js and pytest, the browser tests included) pass before anything
+# is built. PYTEST names the pytest to use (default python3 -m pytest, with the app's dev and ui extras);
+# WAIVE_TESTS="why" skips them and prints the reason.
+if [ -n "${WAIVE_TESTS:-}" ]; then
+    echo "Tests WAIVED for this build: $WAIVE_TESTS"
+else
+    packaging/test-gate.sh . || { echo "The tests failed or couldn't run: nothing was built." >&2; exit 1; }
+fi
 WORK="$(mktemp -d)"
 trap 'rm -rf "$WORK"' EXIT
 SRC="$WORK/src"
 mkdir -p "$SRC" "$CACHE" dist
-git archive --format=tar HEAD -- "${SOURCES[@]}" | tar -x -C "$SRC"
+# The downloads are public: files a private checkout lists in tools/private-only.txt stay out of them (a public
+# checkout has neither the list nor the files).
+EXCLUDE=()
+if [ -f tools/private-only.txt ]; then
+    while read -r f; do case "$f" in "" | \#*) ;; *) EXCLUDE+=(":(exclude)$f") ;; esac; done < tools/private-only.txt
+fi
+git archive --format=tar HEAD -- "${SOURCES[@]}" ${EXCLUDE[@]+"${EXCLUDE[@]}"} | tar -x -C "$SRC"
 # the downloads are published too, so internal ticket numbers leave their copy of the sources, as
 # tools/publish-web.sh's (SCRUB_TICKETS=0 keeps them). The public repository has no scrubber and nothing to scrub.
 if [ "${SCRUB_TICKETS:-1}" = 1 ] && [ -f tools/scrub_tickets.py ]; then
     python3 tools/scrub_tickets.py --tree "$SRC"
     python3 tools/scrub_tickets.py --tree "$SRC" --check || { echo "Ticket references above: nothing was built." >&2; exit 1; }
+fi
+# The sources going into the downloads pass the same scan as the public tree (denylist, addresses, positions, internal
+# words), with PUBLIC_SCAN=<private checkout>/tools/public-scan.sh when building from the public working copy.
+# A checkout without the scanner (anyone else's) builds without it; asked for and failing, nothing is built.
+PUBLIC_SCAN="${PUBLIC_SCAN:-$([ -x tools/public-scan.sh ] && echo tools/public-scan.sh)}"
+if [ -n "$PUBLIC_SCAN" ]; then
+    "$PUBLIC_SCAN" --tree "$SRC" || { echo "The scan found the above in the downloads' sources: nothing was built." >&2; exit 1; }
 fi
 VERSION="$(sed -n 's/^__version__ = "\(.*\)"/\1/p' "$SRC/bmw_service_manager/__init__.py")"
 NAME="Boostbook-for-Desktop-$VERSION"
@@ -157,7 +179,7 @@ bundle() {  # OS, runtimes...
 
 # MARK: Developer ID and notarisation
 # With a "Developer ID Application" certificate in the keychain (DEVELOPER_ID="Developer ID
-# Application: … (TEAM)" picks one) and the App Store Connect API key testflight.sh uses
+# Application: … (TEAM)" picks one) and an App Store Connect API key
 # (~/.appstoreconnect/boostbook.env: ASC_KEY_ID, ASC_ISSUER_ID; the .p8 in private_keys/), the
 # Mac app is signed under the hardened runtime, notarised, stapled, and put in a
 # drag-to-Applications DMG too. Without them it's signed ad hoc, as before, and the build says

@@ -46,28 +46,51 @@ class FakeHeadUnit:
     """Answers as the HSFZ client does: the positive answer, or NegativeResponse. Records every request."""
 
     def __init__(self, export=b"\x00" + NAME, file=None, block=16, give_size=True, export_nrc=None, file_nrc=None,
-                 fail_at_block=None, results=None, export_times_out=False):
+                 fail_at_block=None, results=None, export_times_out=False, extended_nrc=0x22, extended_times_out=False,
+                 extended_export=None, extended_results=None, default_times_out=False):
         self.export, self.file, self.block, self.give_size = export, file, block, give_size
         self.export_nrc, self.file_nrc, self.fail_at_block = export_nrc, file_nrc, fail_at_block
         # the bytes after 71 03 F0 20 for a RequestRoutineResults answer (None = the unit refuses 31 03);
         # export_times_out: the export times out at the gateway (engine off).
         self.results, self.export_times_out = results, export_times_out
+        # the extended session. 10 03 refused with extended_nrc (None: accepted); in it the
+        # export answers extended_export (None: as export) and 31 03 extended_results (None: refused, NRC 0x31).
+        self.extended_nrc, self.extended_times_out = extended_nrc, extended_times_out
+        self.extended_export, self.extended_results = extended_export, extended_results
+        self.default_times_out = default_times_out
+        self.session = 0x01
         self.sent: list[bytes] = []
         self.offset = 0
 
     def request(self, target, uds):
         assert target == 0x63
         self.sent.append(bytes(uds))
+        if uds == bytes.fromhex("1003"):
+            if self.extended_times_out:
+                raise HsfzError("timed out waiting for the gateway")
+            if self.extended_nrc:
+                raise NegativeResponse(0x10, self.extended_nrc)
+            self.session = 0x03
+            return bytes.fromhex("500300 3201f4")
+        if uds == bytes.fromhex("1001"):
+            if self.default_times_out:
+                raise HsfzError("timed out waiting for the gateway")
+            self.session = 0x01
+            return bytes.fromhex("500100 3201f4")
+        if uds == bytes.fromhex("3e80"):
+            raise HsfzError("timed out waiting for the gateway")  # no answer, as asked
         if uds == bytes.fromhex("3101f02000"):
             if self.export_times_out:
                 raise HsfzError("timed out waiting for the gateway")
             if self.export_nrc:
                 raise NegativeResponse(0x31, self.export_nrc)
-            return bytes.fromhex("7101f020") + self.export
+            extended = self.extended_export if self.session == 0x03 and self.extended_export is not None else self.export
+            return bytes.fromhex("7101f020") + extended
         if uds == bytes.fromhex("3103f020"):   # RequestRoutineResults
-            if self.results is None:
+            results = self.extended_results if self.session == 0x03 else self.results
+            if results is None:
                 raise NegativeResponse(0x31, 0x31)
-            return bytes.fromhex("7103f020") + self.results
+            return bytes.fromhex("7103f020") + results
         if uds[:2] == bytes.fromhex("3804"):
             if self.file_nrc or self.file is None:
                 raise NegativeResponse(0x38, self.file_nrc or 0x31)
@@ -102,13 +125,15 @@ def test_request_bytes():
 
 def test_only_read_requests_are_allowed():
     allowed = [history_export_request(), routine_results_request(), file_read_request(NAME),
-               transfer_data_request(7), transfer_exit_request()]
+               transfer_data_request(7), transfer_exit_request(),
+               bytes.fromhex("1003"), bytes.fromhex("1001"), bytes.fromhex("3e80")]  # the extended session
     assert all(read_request_allowed(r) for r in allowed)
     refused = [
         bytes.fromhex("2701"), bytes.fromhex("2702") + b"\x00" * 4,  # SecurityAccess
         bytes.fromhex("3101a080"), bytes.fromhex("3101a081") + made_up_file()[:27],  # erase, add
         bytes.fromhex("3101f02001"), bytes.fromhex("3102f020"), bytes.fromhex("3103f02000"),  # another F020 use (31 03 F0 20 itself is allowed)
-        bytes.fromhex("1003"), bytes.fromhex("1042"), bytes.fromhex("1101"),  # session change, reset
+        bytes.fromhex("1002"), bytes.fromhex("1041"), bytes.fromhex("1042"), bytes.fromhex("100300"),  # other sessions
+        bytes.fromhex("3e00"), bytes.fromhex("3e8000"), bytes.fromhex("1101"), bytes.fromhex("1103"),  # 3E with an answer, reset
         bytes.fromhex("2ef190") + b"X" * 17, bytes.fromhex("3d"), bytes.fromhex("34"),
         bytes([0x38, 0x01, 0x00, 0x02]) + b"/a" + b"\x00\x01\x10\x10", bytes([0x38, 0x02, 0x00, 0x02]) + b"/a",  # add, delete
         bytes([0x38, 0x03, 0x00, 0x02]) + b"/a\x00\x01\x10\x10", bytes([0x38, 0x05, 0x00, 0x02]) + b"/a",  # replace, dir
@@ -116,6 +141,19 @@ def test_only_read_requests_are_allowed():
         bytes.fromhex("360102"),  # TransferData carrying data is a download (a write)
     ]
     assert not [r.hex(" ") for r in refused if read_request_allowed(r)]
+
+
+def extended_scenarios() -> list[FakeHeadUnit]:
+    """the extended session: the name in its export; in its results; neither (31 03 refused
+    in it); 10 03 times out; the name, then 38 04 refused; 10 01 times out."""
+    return [
+        FakeHeadUnit(export=b"", file=made_up_file(), extended_nrc=None, extended_export=NAME),
+        FakeHeadUnit(export=b"", file=made_up_file(), extended_nrc=None, extended_results=NAME),
+        FakeHeadUnit(export=b"", extended_nrc=None),
+        FakeHeadUnit(export=b"", extended_times_out=True),
+        FakeHeadUnit(export=b"", extended_nrc=None, extended_export=NAME, file_nrc=0x33),
+        FakeHeadUnit(export=b"", extended_nrc=None, default_times_out=True),
+    ]
 
 
 def every_scenario_requests() -> list[bytes]:
@@ -129,7 +167,8 @@ def every_scenario_requests() -> list[bytes]:
         FakeHeadUnit(file=b"\x01\x02\x03"),
         FakeHeadUnit(export=b"\x01"),
         FakeHeadUnit(export=b"", results=NAME, file=made_up_file()),  # the name comes from 31 03 F0 20
-        FakeHeadUnit(export=b""),  # an X1 — no name on the export or its results
+        FakeHeadUnit(export=b""),  # an F48's NBT Evo — no name on the export or its results
+        *extended_scenarios(),
     ):
         HeadUnit(fake).read_history()
         sent += fake.sent
@@ -140,7 +179,9 @@ def test_the_read_sends_only_allowed_requests():
     sent = every_scenario_requests()
     assert sent and all(read_request_allowed(r) for r in sent)
     sids = {r[0] for r in sent}
-    assert sids <= {0x31, 0x36, 0x37, 0x38}
+    assert sids <= {0x10, 0x31, 0x36, 0x37, 0x38, 0x3E}
+    assert not [r for r in sent if r[0] == 0x10 and r not in (bytes.fromhex("1003"), bytes.fromhex("1001"))]
+    assert not [r for r in sent if r[0] == 0x3E and r != bytes.fromhex("3e80")]
     # 31 is only the F020 export or its RequestRoutineResults.
     assert not [r for r in sent if r[0] == 0x31 and r not in (history_export_request(), routine_results_request())]
     assert not [r for r in sent if r[0] == 0x38 and r[1] != 0x04]
@@ -269,12 +310,105 @@ def test_name_from_routine_results_then_the_file():
 
 
 def test_no_name_on_the_export_or_its_results_shows_the_plain_message():
-    # an X1 — bare 71 01 F0 20, and 31 03 F0 20 refused too.
+    # an F48's NBT Evo on 7 Dec — bare 71 01 F0 20, and 31 03 F0 20 refused too.
     fake = FakeHeadUnit(export=b"")
     read = HeadUnit(fake).read_history()
     assert read.stage == "no_file_name" and read.data is None and read.records is None
-    assert "only to iDrive itself" in read.text and "can't fetch it yet" in read.text
-    assert fake.sent == [history_export_request(), routine_results_request()]
+    assert "only to iDrive itself" in read.text and "can't fetch the history yet" in read.text
+    assert fake.sent == [history_export_request(), routine_results_request(), bytes.fromhex("1003"), bytes.fromhex("1001")]
+    # it says what the head unit did, and keeps the refusal so it isn't asked again.
+    assert read.results_refused == "7F 31 31 requestOutOfRange" and read.results_skipped is None
+    assert "turned down the request for the export's results (31 03 F0 20: 7F 31 31 requestOutOfRange)" in read.text
+    assert "won't be asked for them again" in read.text
+    # the extended session was tried, refused: said, kept, and 10 01 sent anyway.
+    assert read.extended_refused == "10 03: 7F 10 22 conditionsNotCorrect" and read.extended_failed is None
+    assert "extended diagnostic session didn't help either (10 03: 7F 10 22 conditionsNotCorrect)" in read.text
+    assert "won't be tried again for this car" in read.text and "didn't confirm" not in read.text
+    assert read.session_end.startswith("50 01")
+
+
+def test_results_refused_before_are_not_asked_again():
+    # the X1's NBT Evo refused 31 03 F0 20 on 8 Dec (7F 31 31), and here the extended session before too: the
+    # next read sends the export alone.
+    fake = FakeHeadUnit(export=b"")
+    read = HeadUnit(fake).read_history(results_refused="7F 31 31 requestOutOfRange",
+                                       extended_refused="10 03: 7F 10 22 conditionsNotCorrect")
+    assert fake.sent == [history_export_request()]
+    assert read.extended_skipped == "10 03: 7F 10 22 conditionsNotCorrect" and read.session_end == ""
+    assert "turned down the extended diagnostic session before (10 03: 7F 10 22 conditionsNotCorrect), so that wasn't tried again" in read.text
+    assert read.stage == "no_file_name" and read.results_refused is None
+    assert read.results_skipped == "7F 31 31 requestOutOfRange" and read.to_dict()["results_skipped"] == read.results_skipped
+    assert "turned down the export's results before (31 03 F0 20: 7F 31 31 requestOutOfRange)" in read.text
+    assert "weren't asked for again" in read.text and "only to iDrive itself" in read.text
+
+
+def test_results_refused_before_the_extended_session_is_tried():
+    # the X1's next read: 31 03 refused before, the extended session not yet: it's tried.
+    fake = FakeHeadUnit(export=b"", file=made_up_file(), extended_nrc=None, extended_results=NAME)
+    read = HeadUnit(fake).read_history(results_refused="7F 31 31 requestOutOfRange")
+    x, q = history_export_request(), routine_results_request()
+    assert fake.sent[:5] == [x, bytes.fromhex("1003"), x, bytes.fromhex("3e80"), q]
+    assert fake.sent[-1] == bytes.fromhex("1001") and read.stage == "read"
+    assert [r for r, _ in read.records] == made_up_records()
+
+
+def test_the_extended_session():
+    x, q = history_export_request(), routine_results_request()
+    fakes = extended_scenarios()
+    reads = [HeadUnit(f).read_history() for f in fakes]
+    # Once 10 03 is sent, 10 01 always ends the read.
+    assert all(f.sent.count(bytes.fromhex("1003")) == 1 and f.sent[-1] == bytes.fromhex("1001") for f in fakes)
+    # The name in its export: 3E 80, then the file as before.
+    assert reads[0].stage == "read" and reads[0].filename_how.startswith("extended session:")
+    assert fakes[0].sent[:6] == [x, q, bytes.fromhex("1003"), x, bytes.fromhex("3e80"), file_read_request(NAME)]
+    assert any("3E 80" in s.label and s.ok and s.detail == "no answer, as asked" for s in reads[0].steps)
+    # The name in its results.
+    assert reads[1].stage == "read" and reads[1].filename_how.startswith("31 03 F0 20 in the extended session:")
+    assert fakes[1].sent[:6] == [x, q, bytes.fromhex("1003"), x, bytes.fromhex("3e80"), q]
+    assert reads[1].extended_results_answer == bytes.fromhex("7103f020") + NAME
+    # Neither: its results refused, kept.
+    assert reads[2].stage == "no_file_name"
+    assert fakes[2].sent == [x, q, bytes.fromhex("1003"), x, bytes.fromhex("3e80"), q, bytes.fromhex("1001")]
+    assert reads[2].extended_refused == "31 03 F0 20 in it: 7F 31 31 requestOutOfRange"
+    assert "didn't help either (31 03 F0 20 in it: 7F 31 31 requestOutOfRange)" in reads[2].text
+    assert reads[2].extended_line().startswith("50 03 00 32 01 f4; export 71 01 f0 20; 31 03 F0 20 in it")
+    # 10 03 times out: not kept, tried again next time, and 10 01 still sent.
+    assert fakes[3].sent == [x, q, bytes.fromhex("1003"), bytes.fromhex("1001")]
+    assert reads[3].extended_refused is None and reads[3].extended_failed.startswith("10 03: ")
+    assert "got no answer" in reads[3].text and "tried again next time" in reads[3].text
+    # 38 04 refused in it: 10 01 still sent.
+    assert reads[4].stage == "file_refused" and fakes[4].sent[-2] == file_read_request(NAME)
+    # 10 01 unanswered: said.
+    assert "didn't confirm going back to its default session (10 01: " in reads[5].text
+    assert "timed out" in reads[5].session_end
+    assert reads[2].to_dict()["extended_refused"] == reads[2].extended_refused
+
+
+def test_the_extended_session_ends_after_an_unexpected_error():
+    # 10 01 even when something the read doesn't expect goes wrong mid-way.
+    class Broken(FakeHeadUnit):
+        def request(self, target, uds):
+            if uds == routine_results_request() and self.session == 0x03:
+                self.sent.append(bytes(uds))
+                raise RuntimeError("unexpected")
+            return super().request(target, uds)
+    fake = Broken(export=b"", extended_nrc=None)
+    with pytest.raises(RuntimeError):
+        HeadUnit(fake).read_history()
+    assert fake.sent[-1] == bytes.fromhex("1001") and fake.session == 0x01
+
+
+def test_results_that_time_out_are_asked_again():
+    # no answer to 31 03 F0 20 is not a refusal: nothing is kept.
+    class Silent(FakeHeadUnit):
+        def request(self, target, uds):
+            if uds == routine_results_request():
+                self.sent.append(bytes(uds))
+                raise HsfzError("timed out waiting for the gateway")
+            return super().request(target, uds)
+    read = HeadUnit(Silent(export=b"")).read_history()
+    assert read.results_refused is None and read.results_skipped is None
+    assert "nor in the export's results (31 03 F0 20)" in read.text
 
 
 def test_engine_off_export_timeout_says_switch_the_ignition_on():
@@ -308,7 +442,7 @@ def test_web_read_over_hsfz_saves_the_log_and_the_bytes(client, car):
     hu.export_answer = NAME + b"\x00"
     hu.history_file = made_up_file()
     hu.block_size = 20
-    res = client.post("/api/read", base_url=OWN, json={"vin": "WBA00000SAMPLE472"}, headers={"Origin": OWN})
+    res = client.post("/api/read", base_url=OWN, json={"vin": "WBA00000SAMPLE002"}, headers={"Origin": OWN})
     assert res.status_code == 200
     body = res.get_json()
     read = body["read"]
@@ -318,7 +452,7 @@ def test_web_read_over_hsfz_saves_the_log_and_the_bytes(client, car):
     assert Path(body["saved"]["file"]).read_bytes() == made_up_file()
     log = Path(body["saved"]["log"]).read_text()
     assert "31 01 f0 20 00" in log and NAME.decode() in log and f"Bytes received: {len(made_up_file())}" in log
-    assert "WBA00000SAMPLE472" in Path(body["saved"]["log"]).name
+    assert "WBA00000SAMPLE002" in Path(body["saved"]["log"]).name
     assert any(d == "tx" and h.endswith("31 01 f0 20 00") for d, h in body["frames"])
 
 
@@ -338,6 +472,33 @@ def test_web_read_nrc_on_the_file(client, car):
     read = client.post("/api/read", base_url=OWN, json={}, headers={"Origin": OWN}).get_json()["read"]
     assert read["stage"] == "file_refused" and "7F 38 22 conditionsNotCorrect" in read["text"]
     assert read["export_answer"].startswith("71 01 f0 20")
+
+
+def test_web_read_keeps_the_results_refusal_per_car(client, car):
+    # the head unit refuses 31 03 F0 20 (the simulator's answer to anything unset): asked once per car, then not.
+    _, hu = car
+    hu.export_answer = b""
+    vin = {"vin": "WBA00000SAMPLE003"}
+    first = client.post("/api/read", base_url=OWN, json=vin, headers={"Origin": OWN}).get_json()
+    assert any(h.endswith("31 03 f0 20") for d, h in first["frames"] if d == "tx")
+    assert first["read"]["results_refused"].startswith("7F 31")
+    second = client.post("/api/read", base_url=OWN, json=vin, headers={"Origin": OWN}).get_json()
+    assert not any(h.endswith("31 03 f0 20") for d, h in second["frames"] if d == "tx")
+    assert second["read"]["results_skipped"] == first["read"]["results_refused"]
+    assert "weren't asked for again" in second["read"]["text"]
+    assert "not asked: refused before" in Path(second["saved"]["log"]).read_text()
+    # the first read tried the extended session (the simulator takes 10 03 and answers 3E 80
+    # with nothing) and its results were refused there too: kept, so the second read doesn't try it again.
+    first_tx = [h for d, h in first["frames"] if d == "tx"]
+    assert any(h.endswith("10 03") for h in first_tx) and first_tx[-1].endswith("10 01")
+    assert any(h.endswith("3e 80") for h in first_tx)
+    assert first["read"]["extended_refused"].startswith("31 03 F0 20 in it: 7F 31")
+    assert first["read"]["session_end"].startswith("50 01") and hu.session == 0x01
+    assert "Extended session (10 03): 50 03" in Path(first["saved"]["log"]).read_text()
+    assert not any(h.endswith("10 03") for d, h in second["frames"] if d == "tx")
+    assert second["read"]["extended_skipped"] == first["read"]["extended_refused"]
+    other = client.post("/api/read", base_url=OWN, json={"vin": "WBA00000SAMPLE004"}, headers={"Origin": OWN}).get_json()
+    assert any(h.endswith("31 03 f0 20") for d, h in other["frames"] if d == "tx"), "another car is asked"
 
 
 @pytest.mark.parametrize("origin", ["https://evil.example", "http://127.0.0.1:9999", "null"])
@@ -362,3 +523,39 @@ def test_web_read_waits_for_the_car(client):
     finally:
         guard.give()
     assert res.status_code == 409 and res.get_json()["busy"]
+
+
+def test_web_read_keeps_no_refusal_without_a_vin(client, car, tmp_path, monkeypatch):
+    # without a VIN every car would share one entry: nothing is kept, and each read asks again.
+    _, hu = car
+    monkeypatch.setenv("BOOSTBOOK_READS_DIR", str(tmp_path))
+    hu.export_answer = b""
+    for _ in range(2):
+        res = client.post("/api/read", base_url=OWN, json={}, headers={"Origin": OWN}).get_json()
+        assert any(h.endswith("31 03 f0 20") for d, h in res["frames"] if d == "tx")
+        assert any(h.endswith("10 03") for d, h in res["frames"] if d == "tx")
+    assert not (tmp_path / "head-unit-refusals.json").exists()
+
+
+def test_head_unit_refusals_lapse(tmp_path, monkeypatch):
+    # a refusal is remembered for REFUSAL_DAYS (a head-unit update can change its answer), then asked again.
+    from bmw_service_manager import web
+
+    monkeypatch.setenv("BOOSTBOOK_READS_DIR", str(tmp_path))
+    now = dt.datetime(2026, 12, 15, 12, tzinfo=dt.timezone.utc)
+    web.remember_head_unit_refusal("WBA00000SAMPLE005", "7F 31 31", now=now)
+    web.remember_head_unit_refusal("WBA00000SAMPLE005 extended", "10 03: 7F 10 22", now=now)
+    web.remember_head_unit_refusal("", "7F 31 31", now=now)  # no VIN: not kept
+    web.remember_head_unit_refusal("-", "7F 31 31", now=now)
+    kept = {"WBA00000SAMPLE005": "7F 31 31", "WBA00000SAMPLE005 extended": "10 03: 7F 10 22"}
+    assert web.head_unit_refusals(now=now) == kept
+    assert web.head_unit_refusals(now=now + dt.timedelta(days=web.REFUSAL_DAYS - 1)) == kept
+    assert web.head_unit_refusals(now=now + dt.timedelta(days=web.REFUSAL_DAYS)) == {}
+    assert web.head_unit_refusals(now=now - dt.timedelta(days=1)) == {}, "a clock set back doesn't keep it for ever"
+    # The old file (before): plain strings, no time, and the shared no-VIN key "-": all lapsed, and dropped
+    # at the next save.
+    path = tmp_path / "head-unit-refusals.json"
+    path.write_text(json.dumps({"-": "7F 31 31", "- extended": "x", "WBA00000SAMPLE007": "7F 31 31"}))
+    assert web.head_unit_refusals(now=now) == {}
+    web.remember_head_unit_refusal("WBA00000SAMPLE008", "7F 31 31", now=now)
+    assert set(json.loads(path.read_text())) == {"WBA00000SAMPLE008"}

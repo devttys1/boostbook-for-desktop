@@ -8,6 +8,7 @@ unit an answer and a file to serve.
 
 from __future__ import annotations
 
+import socket
 import socketserver
 import struct
 import threading
@@ -165,7 +166,7 @@ class SimulatedHeadUnit:
             return b"\x77"
         return None
 
-    def handle(self, uds: bytes) -> bytes:
+    def handle(self, uds: bytes) -> bytes | None:
         with self.lock:
             read = self._read(uds)
             if read is not None:
@@ -189,6 +190,8 @@ class SimulatedHeadUnit:
                 return bytes([0x50, uds[1]]) + bytes.fromhex("012B01F4")
             if uds == bytes.fromhex("3E00"):
                 return bytes.fromhex("7E00")
+            if uds == bytes.fromhex("3E80"):
+                return None  # TesterPresent with its suppress bit: no answer
             if uds == bytes.fromhex("1101"):
                 self.resets += 1
                 return bytes.fromhex("5101")
@@ -198,6 +201,10 @@ class SimulatedHeadUnit:
 class _Handler(socketserver.BaseRequestHandler):
     def handle(self) -> None:
         sock = self.request
+        # The acknowledgement and the answer are two small writes: with Nagle's algorithm the answer
+        # waited for the client's delayed ACK of the first, 40 ms a request on Linux, so the 127 reads
+        # of Read CBS took over 5 s in CI. The client (hsfz.py) sets the same.
+        sock.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
         hu: SimulatedHeadUnit = self.server.head_unit
         while True:
             header = _recv_exact(sock, HEADER.size)
@@ -213,6 +220,8 @@ class _Handler(socketserver.BaseRequestHandler):
             if ecu is None:
                 continue
             reply = ecu.handle(uds)
+            if reply is None:
+                continue  # asked for no answer (3E 80)
             if target in (DME, DSC) and reply[:1] == b"\x6e":
                 self.server.kombi.mirror(uds)  # the cluster displays items other ECUs own
             response = bytes([target, tester]) + reply

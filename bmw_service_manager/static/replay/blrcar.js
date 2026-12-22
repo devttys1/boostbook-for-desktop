@@ -9,7 +9,8 @@ import { GAUGE_TABLE } from "./gauge-table.js";
 
 const hex = (v, n) => v.toString(16).toUpperCase().padStart(n, "0");
 
-/** A signal's key, as the app's `Signal.description`: "12:4841", "7E0>7E8:1310", "7E0>7E8:21:AA", "29>10:F40C". */
+/** A signal's key, as the app's `Signal.description`: "12:4841", "7E0>7E8:1310", "7E0>7E8:21:AA", "29>10:F40C" (an
+ * E-series BMW unit's local ID, "18:21:0A": liveRead). */
 export const signalKey = (ecu, did) => `${hex(ecu, 2)}:${hex(did, 4)}`;
 const can11Key = (tx, rx, did) => `${hex(tx, 3)}>${hex(rx, 3)}:${hex(did, 4)}`;
 
@@ -69,6 +70,9 @@ export function evalExpr(e, r) {
     case "above": { const x = evalExpr(a, r); return x === null ? null : x > b ? 1 : 0; }
     case "anyBits": { const x = evalExpr(a, r); return x === null ? null : (BigInt(Math.trunc(x)) & BigInt(b)) !== 0n ? 1 : 0; }
     case "or": { const x = evalExpr(a, r); return x !== null ? x : evalExpr(b, r); }
+    // a maths channel's nodes. Raw readings have no logged values and no history: no value.
+    case "abs": { const x = evalExpr(a, r); return x === null ? null : Math.abs(x); }
+    case "value": case "lag": return null;
     default: throw new Error(`gauge-table.js: unknown formula ${op}`);
   }
 }
@@ -115,7 +119,11 @@ export function liveRead(it, data) {
   if (!cut) return null;
   switch (it.route) {
     case ROUTE.obd: return sid === 0x01 && it.req.length === 2 ? { pid: it.req[1], data } : null;
-    case ROUTE.enet: case ROUTE.dcan: return sid === 0x22 && it.req.length === 3 ? { key: signalKey(it.ecu, did()), data } : null;
+    case ROUTE.enet: case ROUTE.dcan:
+      if (sid === 0x22 && it.req.length === 3) return { key: signalKey(it.ecu, did()), data };
+      // an E-series unit's KWP2000 local ID (the gearbox's 21 01 / 21 0A), "18:21:0A"
+      if (sid === 0x21 && it.req.length === 2) return { key: `${hex(it.ecu, 2)}:21:${hex(it.req[1], 2)}`, data };
+      return null;
     case ROUTE.can11:
       if (sid === 0x22 && it.req.length === 3) return { key: can11Key(it.reqId, it.replyId, did()), data };
       if (sid === 0x21 && it.req.length === 2) return { key: `${hex(it.reqId, 3)}>${hex(it.replyId, 3)}:21:${hex(it.req[1], 2)}`, data };

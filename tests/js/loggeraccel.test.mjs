@@ -12,7 +12,7 @@ import { parseLog, processLog, solveLoggerMount, gapLimits, JOIN_MIN } from "../
 
 const fixture = (path) => fixtureText(new URL(path, import.meta.url));
 const without = (path) => missing(new URL(path, import.meta.url));
-const X1 = "../fixtures/logger-drive-x1-a.bblog.gz", skip = without(X1);
+const X1 = "../fixtures/private-77af3346.bblog.gz", skip = without(X1);
 const x1 = fixture(X1);
 const G = 9.80665;
 const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
@@ -78,8 +78,8 @@ test("before the app learnt them, the axes are learnt from the drive, the same w
   assert.ok(fitToWheels(d) > 0.85);
 });
 
-test("no GPS fix and no learnt axes: forward from the car's speed (the iOS tests' X1 drive)", { skip: without("../../ios-app/tools/tests/fixtures/drive-x1-a.bblog.gz") }, () => {
-  const raw = parseLog(fixture("../../ios-app/tools/tests/fixtures/drive-x1-a.bblog.gz"));
+test("no GPS fix and no learnt axes: forward from the car's speed (the iOS tests' X1 drive)", { skip: without("../../ios-app/tools/tests/fixtures/private-e0805ece.bblog.gz") }, () => {
+  const raw = parseLog(fixture("../../ios-app/tools/tests/fixtures/private-e0805ece.bblog.gz"));
   const d = processLog(raw);
   assert.equal(d.hasGps, false);
   assert.equal(d.motionFrom, "logger");
@@ -89,8 +89,8 @@ test("no GPS fix and no learnt axes: forward from the car's speed (the iOS tests
   assert.ok(fitToWheels(d) > 0.8, `r = ${fitToWheels(d).toFixed(3)}`);
 });
 
-test("a logger mounted another way round (the RAV4's: gravity along -x)", { skip: without("../../ios-app/tools/tests/fixtures/drive-rav4.bblog.gz") }, () => {
-  const d = processLog(parseLog(fixture("../../ios-app/tools/tests/fixtures/drive-rav4.bblog.gz")));
+test("a logger mounted another way round (the RAV4's: gravity along -x)", { skip: without("../../ios-app/tools/tests/fixtures/private-b5a72a81.bblog.gz") }, () => {
+  const d = processLog(parseLog(fixture("../../ios-app/tools/tests/fixtures/private-b5a72a81.bblog.gz")));
   assert.equal(d.motionFrom, "logger");
   assert.ok(d.mount.up[0] < -0.9, `up along -x: ${d.mount.up.map((v) => v.toFixed(2))}`);
   assert.ok(Math.abs(dot(d.mount.forward, d.mount.up)) < 1e-6);

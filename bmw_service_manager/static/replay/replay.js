@@ -2,8 +2,9 @@
 // the car close up, its instruments, lap times and charts. Everything runs in the browser.
 
 import {
-  readLog, parseLog, processLog, at, headingAt, value, findStartLine, lapsFor, delta, toKml, toCsv, formatTime,
-  channelText, hudRows, speedAt, drivetrain, valuesHtml, esc, extent,
+  readLog, logBytes, keepLog, exportLog, parseLog, processLog, at, headingAt, value, findStartLine, lapsFor, delta, toKml, toCsv, formatTime,
+  channelText, hudRows, speedAt, drivetrain, valuesHtml, esc, extent, SHARE_ID, shareApi, sharedWithoutGps,
+  ghostAt, ghostText, lineIn,
 } from "./drivelog.js";
 import { ReplayMap, BASEMAPS, driveBounds } from "./maplayer.js";
 import { CarView } from "./carview.js";
@@ -29,11 +30,16 @@ async function open(source, label) {
   document.body.classList.add("busy");
   $("#load-busy").hidden = false;
   try {
-    const text = await readLog(source, label);
+    const bytes = await logBytes(source);
     await new Promise((r) => requestAnimationFrame(() => setTimeout(r)));
-    const drive = processLog(parseLog(text));
-    drive.text = text;
-    if (!drive.hasGps) {
+    const drive = processLog(parseLog(await readLog(bytes, label)));
+    // the file's bytes (gzipped if it was a plain .bblog, while the drive shows) are kept for the .bblog export,
+    // not the log's text too.
+    drive.kept = keepLog(bytes, label);
+    drive.keptName = label;
+    // a drive shared without its GPS plays with no map.
+    document.body.classList.toggle("no-map", sharedWithoutGps(drive));
+    if (!drive.hasGps && !sharedWithoutGps(drive)) {
       throw new Error(drive.header.source?.device === "ble-can-logger"
         ? "This logger session has no GPS fixes to draw: the logger had no fix while it recorded. Imported in the Boostbook app with Record this iPhone's GPS too on, a drive has the iPhone's track instead."
         : "This drive has no GPS fixes to draw. Was Location allowed for Boostbook?");
@@ -105,6 +111,8 @@ function show(drive, label) {
   $("#motion-pick").hidden = !drive.motionSources;
   applyMotionSource();
   state.line = findStartLine(drive);
+  state.other = null;
+  state.ghostChoice = null;
   setLaps();
   fillColourBy();
   fillChips();
@@ -285,7 +293,52 @@ function setLaps() {
   chart.set(d, state.laps);
   state.map?.ready.then(() => state.map.setStartLine(d, state.line));
   fillLaps();
+  if (state.other) state.other.laps = lapsFor(state.other.drive, lineIn(d, state.line, state.other.drive));
+  fillGhost();
   state.dirty = true;
+}
+
+// MARK: the ghost car
+
+/** The ghost's choices: none, a lap of this drive (its best first), the best lap of another drive opened for it. */
+function fillGhost() {
+  const sel = $("#ghost"), laps = state.laps, other = state.other;
+  const otherBest = other?.laps.find((l) => l.best);
+  const options = [["", "None"]];
+  if (otherBest) options.push(["other", `${other.name}: lap ${otherBest.n}, ${formatTime(otherBest.time, 2)}`]);
+  for (const l of laps) options.push([`lap:${l.n}`, `Lap ${l.n}, ${formatTime(l.time, 2)}${l.best ? " (best)" : ""}`]);
+  sel.replaceChildren(...options.map(([v, text]) => Object.assign(document.createElement("option"), { value: v, textContent: text })));
+  // The other drive's best once it's opened; else this drive's best lap, which shows on every other lap.
+  const want = state.ghostChoice ?? (otherBest ? "other" : laps.find((l) => l.best) ? `lap:${laps.find((l) => l.best).n}` : "");
+  sel.value = options.some(([v]) => v === want) ? want : "";
+  state.ghostChoice = sel.value;
+  $("#ghost-note").textContent = other && !otherBest
+    ? `${other.name} has no lap through this drive's start/finish line: is it the same track?`
+    : laps.length || otherBest ? "The ghost drives its lap again from the line, beside each lap you watch: the gap is in the readout." : "";
+}
+
+/** The ghost chosen: {drive, lap}, or null. */
+function ghostChoice() {
+  const c = $("#ghost").value;
+  if (c === "other") return state.other ? { drive: state.other.drive, lap: state.other.laps.find((l) => l.best) } : null;
+  if (c.startsWith("lap:")) return { drive: state.drive, lap: state.laps.find((l) => l.n === +c.slice(4)) };
+  return null;
+}
+
+async function openGhost(file) {
+  const note = $("#ghost-note");
+  note.textContent = "Opening…";
+  try {
+    const other = processLog(parseLog(await readLog(file)));
+    if (!other.hasGps) throw new Error("That drive has no GPS fixes, so no laps.");
+    const name = other.header.name || file.name || "Other drive";
+    state.other = { drive: other, name, laps: lapsFor(other, lineIn(state.drive, state.line, other)) };
+    state.ghostChoice = null;
+    fillGhost();
+    state.dirty = true;
+  } catch (e) {
+    note.textContent = e.message || String(e);
+  }
 }
 
 // MARK: playback
@@ -398,7 +451,9 @@ function draw(dt) {
     pitch: d.hasMotion ? at(d, d.pitch, t) : 0, roll: d.hasMotion ? at(d, d.roll, t) : 0, distance: at(d, d.dist, t),
   };
   const cs = carState(t, dt);
-  state.mapNext = [pose, cs];
+  const lap = state.laps.find((l) => t >= l.start && t < l.end);
+  const ghost = ghostAt(d, lap, ghostChoice(), t);
+  state.mapNext = [pose, cs, ghost];
   showMap();
   const torque = cs.engine, second = cs.secondary;
   const on = showing();
@@ -426,15 +481,15 @@ function draw(dt) {
     const v = at(d, row.channel.values, t);
     row.out.textContent = row.name === "RPM" ? fmt(v) : channelText(row.channel, v);
   }
-  const lap = state.laps.find((l) => t >= l.start && t < l.end);
   $("#hud-lap").hidden = !state.laps.length;
   if (state.laps.length) {
     if (lap) {
       $("#hud-lap-n").textContent = `Lap ${lap.n}/${state.laps.length}`;
       $("#hud-lap-time").textContent = formatTime(t - lap.start, true);
-      const dl = delta(d, lap, state.ref, t);
+      // against the ghost when there is one, else the green lap.
+      const dl = ghost ? ghost.seconds : delta(d, lap, state.ref, t);
       const el = $("#hud-delta");
-      el.textContent = Number.isFinite(dl) ? `${dl >= 0 ? "+" : "−"}${Math.abs(dl).toFixed(2)} s on lap ${state.ref.n}` : "";
+      el.textContent = ghost ? ghostText(ghost) : Number.isFinite(dl) ? `${dl >= 0 ? "+" : "−"}${Math.abs(dl).toFixed(2)} s on lap ${state.ref.n}` : "";
       el.className = `delta ${dl < 0 ? "gain" : dl > 0 ? "loss" : ""}`;
     } else {
       const done = state.laps.filter((l) => l.end <= t).at(-1);
@@ -841,14 +896,15 @@ $("#set-line").addEventListener("click", () => {
   state.line = { x: at(d, d.x, t), y: at(d, d.y, t), heading: headingAt(d, t) };
   setLaps();
 });
+$("#ghost").addEventListener("change", (e) => { state.ghostChoice = e.target.value || ""; state.dirty = true; });
+$("#ghost-open").addEventListener("change", (e) => { if (e.target.files[0]) openGhost(e.target.files[0]); e.target.value = ""; });
 $("#auto-line").addEventListener("click", () => { state.line = findStartLine(state.drive); setLaps(); });
 $("#no-line").addEventListener("click", () => { state.line = null; setLaps(); });
 $("#export-kml").addEventListener("click", () => download(toKml(state.drive, { laps: state.laps }), `${fileName()}.kml`, "application/vnd.google-earth.kml+xml"));
 $("#export-csv").addEventListener("click", () => download(toCsv(state.drive), `${fileName()}.csv`, "text/csv"));
 // The drive log, gzipped as the Logger tab shares it: a .BLR's, converted, opens anywhere a .bblog does.
 $("#export-bblog").addEventListener("click", async () => {
-  const gz = new Blob([state.drive.text]).stream().pipeThrough(new CompressionStream("gzip"));
-  download(await new Response(gz, { headers: { "Content-Type": "application/gzip" } }).blob(), `${fileName()}.bblog.gz`);
+  download(await exportLog(await state.drive.kept, state.drive.keptName), `${fileName()}.bblog.gz`);
 });
 
 document.addEventListener("keydown", (e) => {
@@ -883,10 +939,30 @@ requestAnimationFrame(frame);
 // hosted page opens with it playing; ?demo=none shows the page to drop a drive on instead.
 const DEMOS = { panorama: "sample-drive.bblog.gz" };
 const query = new URLSearchParams(location.search);
+// a drive shared from the app as a link: /replay/?share=<id>, fetched from the server beside the page.
+const share = query.get("share");
+if (share !== null) openShare(share);
 // The app opens what it wants itself.
-if (query.has("sample") || DEMOS[query.get("demo")] || (HOSTED && !EMBEDDED && query.get("demo") !== "none")) sample();
+else if (query.has("sample") || DEMOS[query.get("demo")] || (HOSTED && !EMBEDDED && query.get("demo") !== "none")) sample();
 // The hosted page has only this page: no service history (it needs the car), no video overlay yet.
 if (HOSTED) document.querySelector(".pages")?.remove();
+
+/** A shared drive: fetched from Boostbook's server, or why not in the page's words. */
+async function openShare(id) {
+  $("#load-error").hidden = true;
+  if (!SHARE_ID.test(id)) { showLoadError("That isn't a whole Boostbook share link: check it was copied in full."); return; }
+  let r;
+  try { r = await fetch(shareApi(id), { cache: "no-store" }); } catch { showLoadError("The shared drive couldn't be fetched: check the connection and try again."); return; }
+  if (r.status === 404) { showLoadError("This shared drive isn't there: it was deleted, or the link is wrong."); return; }
+  if (!r.ok) { showLoadError("The shared drive couldn't be fetched just now. Try again later."); return; }
+  await open(await r.arrayBuffer(), "Shared drive");
+}
+
+function showLoadError(message) {
+  $("#empty").hidden = false; $("#player").hidden = true;
+  $("#load-error").textContent = message;
+  $("#load-error").hidden = false;
+}
 
 /** A drive's export as text, for an app to save and share (a web view doesn't download):
  *  "kml" (Google Earth) or "csv". */
@@ -896,4 +972,4 @@ function exportText(kind) {
 }
 
 // For the tests and the apps (the Mac's and the iPhone's web views): the state, and the log functions.
-window.replay = { state, chart, open, seek, play, pause, sample, exportText };
+window.replay = { state, chart, open, openShare, seek, play, pause, sample, exportText };

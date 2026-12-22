@@ -93,14 +93,17 @@ export function navPvt(p) {
 
 // MARK: which of the logger's fixes go in: the app's GpsGate and GpsDrops (PhoneTrack.swift)
 
-/** A fix goes in only with hAcc ≤ 10 m, sAcc ≤ 2 m/s and 6 or more satellites. */
+/** A fix goes in only with hAcc ≤ 10 m, sAcc ≤ 2 m/s, and 6 or more satellites unless its hAcc is 3 m or better. */
 const GATE = { maxHAcc: 10, maxSAcc: 2, minSats: 6, parkedKmh: 3, creepHAcc: 3, parkedMaxKmh: 15, stillG: 0.04 };
 
 /** Why the receiver's own figures rule a fix out; null if they don't (GpsGate.receiverWhy). */
 export function receiverWhy(f) {
   if (f.horizontalAccuracy < 0 || f.horizontalAccuracy > GATE.maxHAcc) return `accuracy over ${GATE.maxHAcc} m`;
   if (f.speedAccuracy > GATE.maxSAcc) return `speed accuracy over ${GATE.maxSAcc} m/s`;
-  if (Number.isFinite(f.satellites) && f.satellites < GATE.minSats) return `fewer than ${GATE.minSats} satellites`;
+  // : a precise fix from few satellites is still a fix: the count rules one out only with a loose accuracy.
+  if (Number.isFinite(f.satellites) && f.satellites < GATE.minSats && f.horizontalAccuracy > GATE.creepHAcc) {
+    return `fewer than ${GATE.minSats} satellites`;
+  }
   return null;
 }
 
@@ -114,7 +117,7 @@ function distance(lat1, lon1, lat2, lon2) {
 /**
  * While the car is parked (its own speed 0 and the logger's accelerometer still) a fix moving faster than 3 km/h at
  * hAcc over 3 m, or faster than 15 km/h, is dropped, and slow ones within their own accuracy (2 m at least) of the
- * first parked one are held there (GpsGate: the 25 Nov drive's car warped 255 m before it moved).
+ * first parked one are held there, the place only (GpsGate: the 25 Nov drive's car warped 255 m before it moved).
  */
 export class GpsGate {
   constructor() { this.carKmh = null; this.acc = []; this.hold = null; }
@@ -151,7 +154,9 @@ export class GpsGate {
     if (kmh > GATE.parkedKmh) { this.hold = null; return { keep: f }; }
     const h = this.hold;
     if (h && distance(h.lat, h.lon, f.lat, f.lon) <= Math.max(2, f.horizontalAccuracy)) {
-      return { keep: { ...f, lat: h.lat, lon: h.lon, speed: 0 } };
+      // : the place only. Its speed stays the receiver's: at a launch the car's speed lags, so the first
+      // fixes on the move can still look parked, and a speed of 0 there moved a standing start later.
+      return { keep: { ...f, lat: h.lat, lon: h.lon } };
     }
     this.hold = f;
     return { keep: f };

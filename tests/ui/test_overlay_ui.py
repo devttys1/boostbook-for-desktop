@@ -22,7 +22,7 @@ from werkzeug.serving import make_server  # noqa: E402
 from bmw_service_manager.web import create_app  # noqa: E402
 
 FIXTURES = Path(__file__).parent.parent / "fixtures"
-GOPRO = FIXTURES / "gopro-sample.mp4"
+GOPRO = FIXTURES / "private-77a5a22a.mp4"
 BLR = FIXTURES / "LOG_00042_20261111-0805.BLR"
 FFMPEG = shutil.which("ffmpeg")
 FFPROBE = shutil.which("ffprobe")

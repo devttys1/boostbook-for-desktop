@@ -153,6 +153,14 @@ body.replay header, body.replay main { max-width: none; margin: 0; }
 }
 .stage { grid-area: stage; position: relative; min-height: 0; background: #070e20; }
 .map { position: absolute; inset: 0; }
+/* a drive shared without its GPS: no map, a note where it would be. */
+.no-map .map { visibility: hidden; }
+.no-map .stage::before { content: "Shared without GPS: the car and its values, no map"; position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); color: var(--muted, #9aa7bd); font-size: 14px; text-align: center; }
+.no-map .map-tools { display: none; }
+/* the ghost car's lap. */
+.ghost-row { margin-top: 12px; align-items: center; flex-wrap: wrap; }
+.ghost-pick { display: flex; align-items: center; gap: 7px; }
+.ghost-pick select { max-width: 220px; }
 .side { grid-area: side; position: relative; display: flex; flex-direction: column; min-height: 0; background: var(--card); border-left: 1px solid var(--hairline); }
 .transport { grid-area: transport; position: relative; padding: 8px 14px 12px; background: var(--card); border-top: 1px solid var(--hairline); }
 
@@ -495,3 +503,13 @@ body.replay.compact { height: 100vh; height: 100dvh; }
 body.busy, body.busy * { cursor: progress !important; }
 .embedded .drop { background: none; border: 0; box-shadow: none; }
 body.embedded { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+
+/* left-handed (the iOS app's Settings > Appearance > Handedness sets the class): the readout, the map's tools and
+ the play buttons swap sides, and MapLibre's zoom and compass go to the left in the readout's place. */
+.left-handed .hud { left: auto; right: 14px; }
+.left-handed .map-tools { left: auto; right: 14px; }
+.left-handed .replay .maplibregl-ctrl-top-right { right: auto; left: 6px; }
+.left-handed .controls { flex-direction: row-reverse; }
+.left-handed .compact .hud { left: auto; right: 8px; }
+.left-handed .compact .map-tools { left: auto; right: 8px; }
+.left-handed .compact .controls label { margin-left: 0; margin-right: auto; }

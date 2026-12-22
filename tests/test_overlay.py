@@ -21,8 +21,8 @@ def test_overlay_page_is_served_and_linked():
     assert b'href="/overlay"' in client.get("/replay").data
 
 
-@pytest.mark.skipif(not (FIXTURES / "gopro-sample.mp4").exists(), reason="tests/fixtures is private: not in the public repository")
+@pytest.mark.skipif(not (FIXTURES / "private-77a5a22a.mp4").exists(), reason="tests/fixtures is private: not in the public repository")
 def test_gopro_fixture_has_its_telemetry_track():
-    data = (FIXTURES / "gopro-sample.mp4").read_bytes()
+    data = (FIXTURES / "private-77a5a22a.mp4").read_bytes()
     assert len(data) < 200_000, "keep the fixture small"
     assert b"gpmd" in data and b"GPS5" in data and b"GPSU" in data

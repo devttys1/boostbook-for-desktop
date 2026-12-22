@@ -7,7 +7,7 @@ import { parseLog, processLog, value, speedAt, carSpeedError, gpsKeepsTime, GPS_
 
 const fixture = (path) => processLog(parseLog(fixtureText(new URL(path, import.meta.url))));
 // An F20 logger drive (a private fixture): the iPhone's fixes about 6 s behind the car's readings.
-const TESTER = new URL("../fixtures/drive-f20-a.bblog.gz", import.meta.url);
+const TESTER = new URL("../fixtures/private-80d2bd26.bblog.gz", import.meta.url);
 const skipTester = missing(TESTER);
 const tester = skipTester ? null : fixture(TESTER);
 // The sample drive: the simulated car's speed and the GPS's keep time.

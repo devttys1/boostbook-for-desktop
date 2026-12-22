@@ -311,6 +311,42 @@ class HsfzClient:
                 return response
             raise HsfzError(f"unexpected response {response.hex(' ')}")
 
+    def request_no_answer(self, target: int, uds: bytes, wait: float) -> bytes | None:
+        """a request that asks for no answer (3E 80, TesterPresent with its suppress bit): sent, and waited for
+        ``wait`` seconds at most in case a refusal or an answer comes anyway. None: no answer, as asked."""
+        if self._sock is None:
+            raise HsfzError("not connected")
+        self._send(CTRL_DIAG, bytes([self.tester, target]) + uds)
+        give_up = time.monotonic() + wait
+        while True:
+            left = give_up - time.monotonic()
+            if left <= 0:
+                return None
+            try:
+                control, payload = self._recv(left)
+            except HsfzError as e:
+                if "timed out" in str(e):
+                    return None
+                raise
+            if control == CTRL_ACK:
+                continue
+            if control == CTRL_ALIVE_CHECK:
+                self._send(CTRL_ALIVE_CHECK_RESPONSE, bytes([0x00, self.tester]))
+                continue
+            if control in CTRL_ERRORS:
+                raise HsfzError(f"gateway error 0x{control:04X}: {CTRL_ERRORS[control]}")
+            if control != CTRL_DIAG or len(payload) < 3:
+                continue
+            src, dst, response = payload[0], payload[1], payload[2:]
+            if src != target or dst != self.tester:
+                continue
+            if response[0] == 0x7F and len(response) >= 3 and response[1] == uds[0]:
+                if response[2] == 0x78:
+                    continue
+                raise NegativeResponse(response[1], response[2])
+            if response[0] == uds[0] + 0x40:
+                return response
+
 
 def echoes(uds: bytes, response: bytes) -> bool:
     """Whether a positive response repeats the request's identifier: the DID for 22/2E (one DID per

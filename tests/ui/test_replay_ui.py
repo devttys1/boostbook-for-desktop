@@ -1,13 +1,17 @@
 """Drive Replay in a real browser (Playwright + Chromium) with the sample drive.
 
-Map imagery and terrain come from the internet; the checks here don't depend on them.
+Map imagery and terrain come from the internet, which the browser here doesn't reach (conftest.py; UI_INTERNET=1
+lets it): the checks don't depend on them, and the one that needs terrain serves its own (hills()).
 """
 
 import gzip
 import json
+import math
 import os
 import re
+import struct
 import threading
+import zlib
 from pathlib import Path
 
 import pytest
@@ -20,11 +24,15 @@ from werkzeug.serving import make_server  # noqa: E402
 from bmw_service_manager.web import create_app  # noqa: E402
 
 # A BLE CAN Logger session, as on its USB drive (tests/fixtures/README.md).
-BLR = Path(__file__).parent.parent / "fixtures/LOG_00001_20260101-0000.BLR"
+BLR = Path(__file__).parent.parent / "fixtures/LOG_00042_20261111-0805.BLR"
 # The X1's DME values through F303 in turn (tests/fixtures/README.md, to).
-F303 = Path(__file__).parent.parent / "fixtures/logger-drive-x1-f303.bblog.gz"
+F303 = Path(__file__).parent.parent / "fixtures/private-b2b30447.bblog.gz"
 # 2 min of an iPhone + ENET drive with hills, the one the car left the line in.
-CHASE = Path(__file__).parent.parent / "fixtures/drive-x1-phone-chase.bblog.gz"
+CHASE = Path(__file__).parent.parent / "fixtures/private-ad54b5e5.bblog.gz"
+
+# A car model coming in and first drawn: drawn in software on a 2-core CI runner, beside a drive that's playing,
+# that took most of 20 s (a minute under Docker on a Mac).
+MODEL_LOAD = 60000
 
 
 def needs(*paths):
@@ -46,6 +54,71 @@ def page_error(errors: list):
     return on
 
 
+def drawn(page: Page, frames: int = 2):
+    """After `frames` of the page's frames: what a resize, a drag or a click changes is on the screen. A fixed
+    wait was too short where a frame takes seconds (a runner without a GPU draws WebGL in software)."""
+    page.evaluate("async (n) => { for (let k = 0; k < n; k++) await new Promise((r) => requestAnimationFrame(r)); }", frames)
+
+
+def seek(page: Page, t: float):
+    """To `t` s in the drive, once the frame that shows it is drawn (the HUD, the values and the map with it)."""
+    page.evaluate("""async (t) => {
+        window.replay.seek(t);
+        for (let k = 0; k < 600 && window.replay.state.dirty; k++) await new Promise((r) => requestAnimationFrame(r));
+    }""", t)
+    drawn(page, 1)
+
+
+def map_idle(page: Page, timeout: float = 5000):
+    """Until the map has stopped moving and every tile it needs is in (or has failed), or `timeout` ms: drawn in
+    software, terrain can keep it loading for longer than a test should wait."""
+    page.evaluate("""(ms) => new Promise((r) => {
+        const m = window.replay.state.map.map;
+        m.once("idle", r);
+        setTimeout(r, ms);
+        m.triggerRepaint();
+    })""", timeout)
+
+
+def terrarium_png(z: int, x: int, y: int) -> bytes:
+    """A 256-pixel Terrarium elevation tile of made-up hills: 400 m, give or take 160, a hill every 1 to 1.5 km."""
+    world = 40075016.686
+    size = 256 * 2 ** z
+
+    def metres(i):  # the middle of pixel i across the world, in Web Mercator metres
+        return (i + 0.5) / size * world
+
+    across = [80 * math.sin(2 * math.pi * metres(x * 256 + i) / 1500) for i in range(256)]
+    down = [80 * math.sin(2 * math.pi * metres(y * 256 + j) / 1100) for j in range(256)]
+    rows = bytearray()
+    for dy in down:
+        rows.append(0)  # PNG filter: none
+        for dx in across:
+            v = 400 + dx + dy + 32768  # Terrarium: (R * 256 + G + B / 256) - 32768 m
+            whole = int(v)
+            rows += bytes((whole >> 8, whole & 0xFF, int((v - whole) * 256)))
+
+    def chunk(kind, data):
+        return struct.pack(">I", len(data)) + kind + data + struct.pack(">I", zlib.crc32(kind + data))
+
+    return (b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", 256, 256, 8, 2, 0, 0, 0))
+            + chunk(b"IDAT", zlib.compress(bytes(rows), 1)) + chunk(b"IEND", b""))
+
+
+def hills(page: Page):
+    """The map's elevation tiles from here, not the internet (the tests run off it, conftest.py): the same hills
+    on every run, in at once."""
+    made = {}
+
+    def tile(route):
+        z, x, y = map(int, re.search(r"/(\d+)/(\d+)/(\d+)\.png$", route.request.url).groups())
+        if (z, x, y) not in made:
+            made[z, x, y] = terrarium_png(z, x, y)
+        route.fulfill(status=200, content_type="image/png", body=made[z, x, y], headers={"Access-Control-Allow-Origin": "*"})
+
+    page.route(re.compile(r"/terrarium/\d+/\d+/\d+\.png$"), tile)
+
+
 @pytest.fixture
 def replay(page: Page):
     web = make_server("127.0.0.1", 0, create_app(), threaded=True)
@@ -55,6 +128,9 @@ def replay(page: Page):
     # a Content-Security-Policy refusal is a console error, not a page error: count it too.
     page.on("console", lambda m: errors.append(m.text) if "Content Security Policy" in m.text else None)
     page.set_viewport_size({"width": 1400, "height": 900})
+    # Drawn in software (no GPU on the CI runner, 2 cores), a frame of the map and the close-up can take seconds,
+    # and a click waits for the page to take it: a minute, not Playwright's 30 s.
+    page.set_default_timeout(60000)
     res = page.goto(f"http://127.0.0.1:{web.server_port}/replay")
     # the page really runs under the viewer policy, so a refusal above would show.
     assert "'wasm-unsafe-eval'" in res.headers.get("content-security-policy", "")
@@ -71,7 +147,7 @@ def test_sample_drive_plays(replay: Page):
     expect(page.locator("#player")).to_be_visible()
     expect(page.locator("#drive-name")).to_contain_text("Mount Panorama")
     # The simulator's X1 (F48, Alpine White) is drawn as the X1 model, credited.
-    expect(page.locator("#car-credit")).to_contain_text("2020 BMW X1 xDrive 18d by Ddiaz Design, CC BY-NC-SA 4.0", timeout=20000)
+    expect(page.locator("#car-credit")).to_contain_text("2020 BMW X1 xDrive 18d by Ddiaz Design, CC BY-NC-SA 4.0", timeout=MODEL_LOAD)
     # It plays: the clock moves.
     page.wait_for_function("window.replay.state.t > 1", timeout=10000)
     page.click("#play")  # pause
@@ -81,17 +157,14 @@ def test_sample_drive_plays(replay: Page):
     expect(rows).to_have_count(2)
     expect(page.locator("#laps tr.best")).to_contain_text("3:0")
     # Seek: down the hill on Conrod Straight, the HUD and values follow.
-    page.evaluate("window.replay.seek(152)")
-    page.wait_for_timeout(300)
+    seek(page, 152)
     assert int(page.locator("#hud-speed").inner_text()) > 180
     expect(page.locator("#hud-lap-n")).to_contain_text("Lap 1/2")
     # Pulling away from the line, xDrive sends hundreds of Nm to the rear axle.
-    page.evaluate("window.replay.seek(5.5)")
-    page.wait_for_timeout(300)
+    seek(page, 5.5)
     assert int(page.locator('#hud-grid [data-value="xDrive (est.)"]').inner_text().split()[0]) > 400
     # Lap 2 from the table.
     rows.nth(1).click()
-    page.wait_for_timeout(300)
     expect(page.locator("#hud-lap-n")).to_contain_text("Lap 2/2")
     # Exports.
     with page.expect_download() as kml:
@@ -149,7 +222,8 @@ def test_opens_a_logger_session(replay: Page, tmp_path):
     nofix = tmp_path / "LOG_00043_NOTIME.BLR"
     nofix.write_bytes(BLR.read_bytes()[:64])
     replay.set_input_files("#open", str(nofix))
-    expect(replay.locator("#load-error")).to_contain_text("logger session has no GPS fixes")
+    # 20 s, as the opens above: on a busy runner the page was still working after the default 5 s (main, 20 Dec).
+    expect(replay.locator("#load-error")).to_contain_text("logger session has no GPS fixes", timeout=20000)
 
 
 @needs(F303)
@@ -188,32 +262,42 @@ def test_car_stays_on_the_line_after_zooming(replay: Page):
     car. Through the whole drive, following the car: the middle's height is the ground's where the
     car is, and the car is in the middle of the map, where the line is."""
     page = replay
+    hills(page)
     page.set_input_files("#open2", str(CHASE))
     page.wait_for_function("window.replay?.state.mapReady", timeout=30000)
     page.evaluate("window.replay.pause()")
     page.click('.seg button[data-mode="chase"]')
-    page.evaluate("window.replay.seek(30)")
-    page.wait_for_timeout(3000)  # the terrain where the car is
+    seek(page, 30)
+    map_idle(page)  # the terrain where the car is
     page.click(".maplibregl-ctrl-zoom-out")
-    page.wait_for_timeout(800)
+    page.wait_for_function("!window.replay.state.map.map.isMoving()")
     check = """async (t) => {
         const s = window.replay.state, m = s.map.map;
         window.replay.seek(t);
         for (let k = 0; k < 2; k++) await new Promise((r) => requestAnimationFrame(r));
-        // Once the terrain there has come in (a moment's height from a coarser tile isn't).
+        // A moment for the terrain there to come in: drawn in software, a tile can take seconds.
         await new Promise((r) => { m.once("idle", r); setTimeout(r, 3000); m.triggerRepaint(); });
-        const p = s.map.carLayer.pose, c = m.getCanvas();
-        const ground = m.terrain ? m.terrain.getElevationForLngLatZoom(m.getCenter(), m.transform.tileZoom) : 0;
-        const at = m.project([p.lon, p.lat]);
-        return { t, ground, middle: m.transform.elevation,
-                 px: Math.hypot(at.x - c.clientWidth / 2, at.y - c.clientHeight / 2) };
+        // Measured as a frame is drawn, against the terrain that frame used: a tile that comes in between a frame
+        // and the measurement moves the ground, not the middle, which isn't.
+        return await new Promise((r) => {
+            m.once("render", () => {
+                const p = s.map.carLayer.pose, c = m.getCanvas();
+                const ground = m.terrain ? m.terrain.getElevationForLngLatZoom(m.getCenter(), m.transform.tileZoom) : null;
+                const at = m.project([p.lon, p.lat]);
+                r({ t, ground, middle: m.transform.elevation, px: Math.hypot(at.x - c.clientWidth / 2, at.y - c.clientHeight / 2) });
+            });
+            m.triggerRepaint();
+        });
     }"""
     duration = page.evaluate("window.replay.state.drive.duration")
     seen = [page.evaluate(check, t) for t in range(0, int(duration), 6)]
     assert len(seen) >= 20
     for s in seen:
+        assert s["ground"] is not None, f"no terrain at {s['t']} s"
         assert abs(s["middle"] - s["ground"]) < 1, f"the map's middle {s['middle']:.1f} m, the ground {s['ground']:.1f} m at {s['t']} s"
         assert s["px"] < 3, f"the car {s['px']:.0f} px from the middle of the map at {s['t']} s"
+    grounds = [s["ground"] for s in seen]
+    assert max(grounds) - min(grounds) > 30, f"up and down hills: {min(grounds):.0f} to {max(grounds):.0f} m"
     assert not page.evaluate("window.replay.state.map.map._elevationFreeze")
 
 
@@ -233,7 +317,7 @@ def test_pick_another_car(replay: Page):
     """The log's car by default; any model from the list, with its picture; the log's again."""
     page = replay
     page.click("#sample2")
-    expect(page.locator("#car-pick-btn")).to_contain_text("X1 F48", timeout=20000)
+    expect(page.locator("#car-pick-btn")).to_contain_text("X1 F48", timeout=MODEL_LOAD)
     page.click("#play")  # pause
     page.click("#car-pick-btn")
     options = page.locator("#car-list li")
@@ -244,7 +328,7 @@ def test_pick_another_car(replay: Page):
     page.locator("#car-list li", has_text="2023 BMW M2 G87").click()
     expect(page.locator("#car-list")).to_be_hidden()
     expect(page.locator("#car-pick-btn")).to_contain_text("M2 G87")
-    expect(page.locator("#car-credit")).to_contain_text("2023 BMW M2 G87 Coupé by Ddiaz Design", timeout=20000)
+    expect(page.locator("#car-credit")).to_contain_text("2023 BMW M2 G87 Coupé by Ddiaz Design", timeout=MODEL_LOAD)
     page.wait_for_function("window.replay.state.view.car.model?.chassis === 'G87'")
     # The dials show its outline: a coupé is long and low from the side.
     side = page.evaluate("(({ width, height }) => [width, height])(window.replay.state.view.shapes.side)")
@@ -263,7 +347,7 @@ def test_generic_car(replay: Page):
     a model with its wheels and paint, no credit to give; its outline is a long, low car."""
     page = replay
     page.click("#sample2")
-    expect(page.locator("#car-pick-btn")).to_contain_text("X1 F48", timeout=20000)
+    expect(page.locator("#car-pick-btn")).to_contain_text("X1 F48", timeout=MODEL_LOAD)
     page.click("#play")  # pause
     page.click("#car-pick-btn")
     last = page.locator("#car-list li").last
@@ -271,7 +355,7 @@ def test_generic_car(replay: Page):
     page.wait_for_function("(() => { const i = [...document.querySelectorAll('#car-list img')].at(-1); return i.complete && i.naturalWidth > 0; })()")
     last.click()
     expect(page.locator("#car-pick-btn")).to_contain_text("Sports car")
-    page.wait_for_function("window.replay.state.view.car.model?.generic === true", timeout=20000)
+    page.wait_for_function("window.replay.state.view.car.model?.generic === true", timeout=MODEL_LOAD)
     expect(page.locator("#car-credit")).to_be_hidden()
     assert page.evaluate("window.replay.state.map.carLayer.options.model?.info.generic") is True
     assert page.evaluate("window.replay.state.wheelbase") == 2.75
@@ -322,7 +406,13 @@ def test_turning_the_close_up_while_paused(replay: Page):
     page.click("#sample2")
     page.wait_for_function("window.replay?.state.drive", timeout=20000)
     page.click("#play")  # pause
-    page.wait_for_function("window.replay.state.view.car.model && window.replay.state.mapReady", timeout=20000)
+    page.wait_for_function("window.replay.state.view.car.model && window.replay.state.mapReady", timeout=MODEL_LOAD)
+    # The pause and the model's load each ask for a frame; in software one takes seconds, so let them be drawn
+    # before counting (the runner counted one of them as an idle draw).
+    page.evaluate("""async () => {
+        for (let k = 0; k < 600 && window.replay.state.dirty; k++) await new Promise((r) => requestAnimationFrame(r));
+    }""")
+    drawn(page)
     page.evaluate("""() => {
         const v = window.replay.state.view;
         window.renders = 0;
@@ -340,7 +430,7 @@ def test_turning_the_close_up_while_paused(replay: Page):
     page.mouse.move(x + 40, y + 10)
     page.mouse.move(x + 80, y + 20)
     page.mouse.up()
-    page.wait_for_timeout(100)
+    drawn(page)
     assert page.evaluate("window.replay.state.view.camera.position.toArray()") != before
     assert page.evaluate("window.renders") > 0, "drawn again while paused"
 
@@ -430,17 +520,22 @@ def test_phone_layout(replay: Page):
     expect(page.locator(".car-panel")).to_be_visible()
     expect(page.locator("#incline")).to_be_visible()
     expect(page.locator("#chart")).to_be_hidden()
-    # The close-up sizes itself on a later frame: wait for it rather than read it at once.
-    page.wait_for_function("document.querySelector('.car-view canvas').getBoundingClientRect().height > 100", timeout=10000)
+    # The close-up sizes itself to its panel on a later frame: wait for it rather than read it at once. (It was
+    # "taller than 100 px", which only the canvas's default 300 x 150 before that frame passed: the panel is what the
+    # tab has left under the map, 100 px on this phone, and CI's runner, a frame further on, failed it.)
+    page.wait_for_function("""() => {
+        const panel = document.querySelector('.car-view').getBoundingClientRect();
+        const canvas = document.querySelector('.car-view canvas').getBoundingClientRect();
+        return panel.height >= 80 && Math.abs(canvas.height - panel.height) < 1 && Math.abs(canvas.width - panel.width) < 1;
+    }""", timeout=10000)
     # Laps play from their row, as on a computer.
     page.click('.tabs button[data-tab="laps"]')
     page.locator("#laps tr[data-lap]").nth(1).click()
-    page.wait_for_timeout(300)
     expect(page.locator("#hud-lap-n")).to_contain_text("Lap 2/2")
     page.click("#play")
     # On its side: the panel beside the map, still one screen; the tab kept.
     page.set_viewport_size({"width": 844, "height": 390})
-    page.wait_for_timeout(200)
+    drawn(page)
     assert page.evaluate("document.body.classList.contains('landscape')")
     assert page.evaluate(no_scroll)
     side, stage = page.locator(".side").bounding_box(), page.locator(".stage").bounding_box()
@@ -448,7 +543,7 @@ def test_phone_layout(replay: Page):
     expect(page.locator('.tabs button[data-tab="laps"]')).to_have_attribute("aria-selected", "true")
     # A wide window again: the desktop's layout, the chart back under the timeline.
     page.set_viewport_size({"width": 1400, "height": 900})
-    page.wait_for_timeout(200)
+    drawn(page)
     assert not page.evaluate("document.body.classList.contains('compact')")
     expect(page.locator(".transport #chart")).to_be_visible()
     expect(page.locator(".car-panel")).to_be_visible()
@@ -492,7 +587,7 @@ def test_app_copy_shows_only_the_player(page: Page, tmp_path):
 
 
 # An F20 logger drive (a private fixture): RPM, Speed, Throttle and Boost only.
-TESTER = Path(__file__).parent.parent / "fixtures/drive-f20-a.bblog.gz"
+TESTER = Path(__file__).parent.parent / "fixtures/private-80d2bd26.bblog.gz"
 
 
 @needs(TESTER)
@@ -505,28 +600,24 @@ def test_readout_shows_the_values_the_drive_has(replay: Page):
     labels = page.locator("#hud-grid span").all_inner_texts()
     assert [x.upper() for x in labels] == ["RPM", "THROTTLE VALVE", "BOOST", "HEIGHT"], labels
     # Moving, every value read: none blank, the car's own speed.
-    page.evaluate("window.replay.seek(1462.7)")
-    page.wait_for_timeout(300)
+    seek(page, 1462.7)
     assert page.locator("#hud-speed").inner_text() == "23"
     # and says so.
     expect(page.locator("#hud-speed-from")).to_have_text("CAR")
     for name in ("RPM", "Throttle valve", "Boost"):
         assert page.locator(f'#hud-grid [data-value="{name}"]').inner_text() != "—", name
     # Where the logger read nothing for 9 s: the GPS's speed, marked, and — for RPM.
-    page.evaluate("window.replay.seek(585)")
-    page.wait_for_timeout(300)
+    seek(page, 585)
     expect(page.locator("#hud-speed-from")).to_have_text("GPS")
     expect(page.locator('#hud-grid [data-value="RPM"]')).to_have_text("—")
     shots = os.environ.get("REPLAY_SHOTS")  # a folder for the ticket's screenshots
     if shots:
         page.locator("#hud").screenshot(path=f"{shots}/hud-166-gap.png")
     if shots:
-        page.evaluate("window.replay.seek(1462.7)")
-        page.wait_for_timeout(300)
+        seek(page, 1462.7)
         page.locator("#hud").screenshot(path=f"{shots}/hud-166-read.png")
     # Parked with the engine off, Speed 255 ('not available') isn't 255 km/h.
-    page.evaluate("window.replay.seek(1000)")
-    page.wait_for_timeout(300)
+    seek(page, 1000)
     assert int(page.locator("#hud-speed").inner_text()) < 10
 
 
@@ -540,10 +631,10 @@ def test_readout_folds_and_says_whose_speed(replay: Page):
     page.wait_for_function("window.replay?.state.mapReady", timeout=30000)
     page.evaluate("window.replay.pause()")
     hud, speed, grid, tag = page.locator("#hud"), page.locator("#hud-speed"), page.locator("#hud-grid"), page.locator("#hud-speed-from")
-    page.evaluate("window.replay.seek(585)")
+    seek(page, 585)
     expect(tag).to_have_text("GPS")
     expect(tag).to_be_visible()
-    page.evaluate("window.replay.seek(1462.7)")
+    seek(page, 1462.7)
     expect(tag).to_have_text("CAR")
     expect(hud).to_have_attribute("data-size", "full")
     expect(page.locator("#hud-size")).to_have_attribute("aria-label", "Show the speed only")
@@ -594,10 +685,10 @@ def test_readout_shows_the_more_accurate_speed(replay: Page):
     page.wait_for_function("window.replay?.state.mapReady", timeout=30000)
     page.evaluate("window.replay.pause()")
     tag, speed = page.locator("#hud-speed-from"), page.locator("#hud-speed")
-    page.evaluate("window.replay.seek(0)")
+    seek(page, 0)
     expect(tag).to_have_text("CAR")
     expect(tag).to_have_attribute("title", "The car's own speed: more accurate here than the GPS's")
-    page.evaluate("window.replay.seek(200)")
+    seek(page, 200)
     expect(tag).to_have_text("GPS")
     expect(tag).to_have_attribute("title", "The GPS's speed: more accurate here than the car's own")
     gps = page.evaluate("Math.round(window.replay.state.drive.speed[200 * window.replay.state.drive.rate] * 3.6)")
@@ -609,7 +700,7 @@ def test_readout_shows_the_more_accurate_speed(replay: Page):
     page.set_input_files("#open2", str(TESTER))
     page.wait_for_function("window.replay?.state.drive?.duration > 1000", timeout=30000)
     page.evaluate("window.replay.pause()")
-    page.evaluate("window.replay.seek(480.2)")
+    seek(page, 480.2)
     expect(tag).to_have_text("CAR")
     expect(tag).to_have_attribute("title", "The car's own speed: more accurate here than the GPS's")
     assert int(speed.inner_text()) <= 6
@@ -697,7 +788,7 @@ def test_chart_picker(replay: Page):
     assert names() == usual + ["Boost"]
     # On a computer: the same row under the chart, the picker in the middle of the window.
     page.set_viewport_size({"width": 1400, "height": 900})
-    page.wait_for_timeout(200)
+    drawn(page)
     expect(page.locator(".transport #chips #chart-pick")).to_be_visible()
     page.click("#chart-pick")
     box = page.locator("#picker").bounding_box()
@@ -736,7 +827,7 @@ def test_credits_fold_clear_of_the_camera_buttons(replay: Page):
     page.click(".maplibregl-ctrl-attrib-button")
     expect(credits).to_have_class(re.compile(r"maplibregl-compact-show"))
     expect(page.locator(".maplibregl-ctrl-attrib-inner")).to_contain_text("Esri")
-    page.wait_for_timeout(300)
+    drawn(page)
     open_box = credits.bounding_box()
     assert apart(tools.bounding_box(), open_box), (tools.bounding_box(), open_box)
     assert apart(scale.bounding_box(), open_box), (scale.bounding_box(), open_box)
@@ -745,13 +836,12 @@ def test_credits_fold_clear_of_the_camera_buttons(replay: Page):
     if shots:
         page.screenshot(path=f"{shots}/238-open.png")
     # Played on: they stay open (only the (i) or a drag folds them).
-    page.evaluate("window.replay.seek(30)")
-    page.wait_for_timeout(300)
+    seek(page, 30)
     expect(credits).to_have_class(re.compile(r"maplibregl-compact-show"))
     # Folded again: back down.
     page.click(".maplibregl-ctrl-attrib-button")
     expect(credits).not_to_have_class(re.compile(r"maplibregl-compact-show"))
-    page.wait_for_timeout(300)
+    drawn(page)
     assert abs(tools.bounding_box()["y"] - down["y"]) < 1
     # Opened, then the map dragged: folded, as MapLibre does, and the buttons back down.
     page.click(".maplibregl-ctrl-attrib-button")
@@ -759,7 +849,7 @@ def test_credits_fold_clear_of_the_camera_buttons(replay: Page):
     # (Headless Chromium's synthetic mouse doesn't start MapLibre's pan over 3D terrain: its event, as a pan sends it.)
     page.evaluate("window.replay.state.map.map.fire('drag')")
     expect(credits).not_to_have_class(re.compile(r"maplibregl-compact-show"))
-    page.wait_for_timeout(300)
+    drawn(page)
     assert abs(tools.bounding_box()["y"] - down["y"]) < 1
     # A computer's window: folded at first too, and clear when open.
     page.set_viewport_size({"width": 1400, "height": 900})
@@ -769,7 +859,7 @@ def test_credits_fold_clear_of_the_camera_buttons(replay: Page):
     page.wait_for_timeout(500)
     expect(credits).not_to_have_class(re.compile(r"maplibregl-compact-show"))
     page.click(".maplibregl-ctrl-attrib-button")
-    page.wait_for_timeout(300)
+    drawn(page)
     assert apart(tools.bounding_box(), credits.bounding_box())
 
 
@@ -793,7 +883,7 @@ def test_opens_a_long_drive(replay: Page, tmp_path, hours):
     replay.wait_for_function("window.replay?.state.drive", timeout=60000)
     expect(replay.locator("#player")).to_be_visible()
     assert replay.evaluate("window.replay.state.drive.duration") >= hours * 3600 - 1
-    replay.evaluate(f"window.replay.seek({hours * 3600 - 60})")
+    seek(replay, hours * 3600 - 60)
     replay.click('.tabs button[data-tab="values"]')
     expect(replay.locator("#values")).to_contain_text("Boost")
     replay.click('.tabs button[data-tab="info"]')

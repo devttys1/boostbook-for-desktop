@@ -1,7 +1,6 @@
 // What this copy of Drive Replay shows. The local app (web.py) shows everything. The hosted page
 // (tools/build-replay-site.sh) sets `window.REPLAY_SITE` in its index.html: which imagery and
-// car models it may use on a page that sits next to a store (their licences differ: see
-// the licences list), and the URLs it was built for.
+// car models it may use on a page that sits next to a store (their licences differ), and the URLs it was built for.
 //
 // The app's copy (--app) sets `embedded` too: it shows only the player.
 //

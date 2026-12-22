@@ -87,3 +87,18 @@ test("numbers formatted fast, ties still to the even digit as the app writes the
   const xs = Array.from({ length: 200000 }, (_, i) => i * 0.0137 - 500);
   quick(1500, () => xs.forEach((x) => fixed(x, 3)));
 });
+
+// (R-6): the page keeps the file's bytes for the .bblog export, not the log's text beside the drive.
+test("a plain .bblog is kept gzipped, a .bblog.gz and a .BLR as they are; each exports the drive's log", async () => {
+  const { keepLog, exportLog, logBytes } = await import("../../bmw_service_manager/static/replay/drivelog.js");
+  const { gunzipSync } = await import("node:zlib");
+  const text = log(3600);
+  const plain = await logBytes(new TextEncoder().encode(text).buffer);
+  const kept = await keepLog(plain, "drive.bblog");
+  assert.ok(kept[0] === 0x1f && kept[1] === 0x8b && kept.length < plain.length / 4, `gzipped: ${kept.length} of ${plain.length} bytes`);
+  const out = await exportLog(kept, "drive.bblog");
+  assert.equal(gunzipSync(Buffer.from(await out.arrayBuffer())).toString(), text);
+  const gz = new Uint8Array(gzipSync(text));
+  assert.equal(await keepLog(gz, "drive.bblog.gz"), gz, "a .bblog.gz is kept as it is");
+  assert.equal(gunzipSync(Buffer.from(await (await exportLog(gz)).arrayBuffer())).toString(), text);
+});

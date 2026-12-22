@@ -4,7 +4,7 @@
 import { readLog, parseLog, processLog, formatTime, extent } from "../replay/drivelog.js";
 import { readMp4 } from "./mp4.js";
 import { readTelemetry } from "./gpmf.js";
-import { autoSync } from "./sync.js";
+import { autoSync, driveTime, videoTime } from "./sync.js";
 import { WIDGETS, NEEDLE_STYLES, defaultLayout, prepare, drawOverlay, available, needleChoices, needleValue } from "./render.js";
 import { aacTrack, canExport, decoderConfig, exportVideo, frameRate, outputSize } from "./export.js";
 
@@ -14,7 +14,7 @@ const LAYOUT_KEY = "boostbook.overlay.layout";
 const state = {
   video: null, // {file, mp4, tel, fps, duration, decodable, url}
   drive: null, prep: null, driveName: "",
-  offset: 0, sync: null,
+  offset: 0, rate: 1, sync: null, // drive time = offset + video time × rate (sync.js driveTime)
   layout: null,
   range: [0, 0],
   boxes: {},
@@ -169,6 +169,7 @@ function describeFiles() {
 function runSync() {
   const r = autoSync(state.drive, state.video.mp4, state.video.tel);
   state.sync = r;
+  state.rate = r.rate ?? 1;
   setOffset(r.offset);
   const el = $("#sync-status");
   el.textContent = r.detail;
@@ -209,7 +210,7 @@ function parseTime(s) {
 $("#mark-apply").addEventListener("click", () => {
   const t = parseTime($("#mark-time").value);
   if (!Number.isFinite(t)) { $("#mark-help").textContent = "Give the drive time as minutes:seconds, like 2:31.4."; return; }
-  setOffset(t - video.currentTime);
+  setOffset(t - video.currentTime * state.rate);
   $("#mark-help").textContent = `Lined up: ${formatTime(video.currentTime, 2)} in the video is ${formatTime(t, 2)} in the drive.`;
   $("#sync-status").textContent = "Lined up by hand.";
   $("#sync-status").className = "sync-status";
@@ -230,17 +231,18 @@ function canvasFor(el) {
 const STRIP = 24;
 function syncGeometry(w) {
   const d = state.drive, v = state.video;
-  const lo = Math.min(0, state.offset), hi = Math.max(d.duration, state.offset + v.duration);
+  const end = driveTime(state, v.duration), span = end - state.offset;
+  const lo = Math.min(0, state.offset), hi = Math.max(d.duration, end);
   const pad = 6;
   // The close-up: the video's span with a quarter of it either side.
-  const margin = Math.max(5, v.duration * 0.25);
+  const margin = Math.max(5, span * 0.25);
   return {
     pad, lo, hi,
     X: (t) => pad + (t - lo) / (hi - lo) * (w - 2 * pad),
     perPx: (hi - lo) / (w - 2 * pad),
-    zlo: state.offset - margin, zhi: state.offset + v.duration + margin,
-    ZX: (t) => pad + (t - (state.offset - margin)) / (v.duration + 2 * margin) * (w - 2 * pad),
-    zPerPx: (v.duration + 2 * margin) / (w - 2 * pad),
+    zlo: state.offset - margin, zhi: end + margin,
+    ZX: (t) => pad + (t - (state.offset - margin)) / (span + 2 * margin) * (w - 2 * pad),
+    zPerPx: (span + 2 * margin) / (w - 2 * pad),
   };
 }
 
@@ -252,34 +254,35 @@ function drawSyncChart() {
   const ds = s.drive, step = s.step;
   const vmax = Math.max(10, extent(ds).max) * 1.05; // not Math.max(...ds): a long drive passes the limit on arguments
   // Strip: the whole drive.
-  const line = (from, to, X, top, height, color, series, shift = 0, width = 1.3) => {
+  // `series` every `step` s from `shift`, its time × `scale` (the video's rate against the drive's).
+  const line = (from, to, X, top, height, color, series, shift = 0, width = 1.3, scale = 1) => {
     g.strokeStyle = color; g.lineWidth = width; g.beginPath();
     let pen = false;
-    const i0 = Math.max(0, Math.floor((from - shift) / step)), i1 = Math.min(series.length - 1, Math.ceil((to - shift) / step));
+    const i0 = Math.max(0, Math.floor((from - shift) / scale / step)), i1 = Math.min(series.length - 1, Math.ceil((to - shift) / scale / step));
     const every = Math.max(1, Math.floor((i1 - i0) / (w * 2)));
     for (let i = i0; i <= i1; i += every) {
       const val = series[i];
       if (!Number.isFinite(val)) { pen = false; continue; }
-      const x = X(i * step + shift), y = top + height - (val / vmax) * height;
+      const x = X(i * step * scale + shift), y = top + height - (val / vmax) * height;
       if (pen) g.lineTo(x, y); else { g.moveTo(x, y); pen = true; }
     }
     g.stroke();
   };
   g.fillStyle = "rgba(108,180,255,0.05)"; g.fillRect(geo.pad, 2, w - 2 * geo.pad, STRIP - 4);
   line(geo.lo, geo.hi, geo.X, 3, STRIP - 6, "rgba(108,180,255,0.7)", ds, 0, 1);
-  const sx0 = geo.X(state.offset), sx1 = geo.X(state.offset + state.video.duration);
+  const sx0 = geo.X(state.offset), sx1 = geo.X(driveTime(state, state.video.duration));
   g.fillStyle = "rgba(255,209,102,0.22)"; g.strokeStyle = "rgba(255,209,102,0.9)"; g.lineWidth = 1;
   g.beginPath(); g.roundRect(sx0, 1.5, Math.max(3, sx1 - sx0), STRIP - 3, 3); g.fill(); g.stroke();
   // Close-up.
   const top = STRIP + 6, hh = h - top - 14;
-  const zx0 = geo.ZX(state.offset), zx1 = geo.ZX(state.offset + state.video.duration);
+  const zx0 = geo.ZX(state.offset), zx1 = geo.ZX(driveTime(state, state.video.duration));
   g.fillStyle = "rgba(255,209,102,0.07)"; g.fillRect(zx0, top, zx1 - zx0, hh);
   g.strokeStyle = "rgba(255,209,102,0.5)"; g.setLineDash([3, 3]);
   g.beginPath(); g.moveTo(zx0, top); g.lineTo(zx0, top + hh); g.moveTo(zx1, top); g.lineTo(zx1, top + hh); g.stroke(); g.setLineDash([]);
   line(geo.zlo, geo.zhi, geo.ZX, top, hh, "#6cb4ff", ds, 0, 1.6);
-  if (s.video) line(geo.zlo - state.offset, geo.zhi - state.offset, (t) => geo.ZX(t), top, hh, "rgba(255,255,255,0.9)", s.video, state.offset, 1.3);
+  if (s.video) line(geo.zlo, geo.zhi, geo.ZX, top, hh, "rgba(255,255,255,0.9)", s.video, state.offset, 1.3, state.rate);
   // The playhead.
-  const ph = geo.ZX(state.offset + video.currentTime);
+  const ph = geo.ZX(driveTime(state, video.currentTime));
   g.strokeStyle = "#ffd166"; g.lineWidth = 1.5; g.beginPath(); g.moveTo(ph, top); g.lineTo(ph, top + hh); g.stroke();
   g.fillStyle = "#98a3b6"; g.font = '500 10px "IBM Plex Mono", monospace'; g.textBaseline = "alphabetic";
   g.textAlign = "left"; g.fillText(formatTime(Math.max(0, geo.zlo)), geo.pad, h - 3);
@@ -333,7 +336,7 @@ function draw() {
   const g = overlayCanvas.getContext("2d");
   const W = overlayCanvas.width, H = overlayCanvas.height;
   g.clearRect(0, 0, W, H);
-  const t = video.currentTime + state.offset;
+  const t = driveTime(state, video.currentTime);
   state.boxes = drawOverlay(g, W, H, t, { drive: state.drive, prep: state.prep, layout: state.layout });
   if (gaugeDrag) {
     const b = state.boxes[gaugeDrag.id];
@@ -409,7 +412,7 @@ function drawScrub() {
   const { g, w, h } = canvasFor(scrub);
   const dur = state.video.duration, X = (t) => 8 + (t / dur) * (w - 16);
   g.clearRect(0, 0, w, h);
-  const c0 = Math.max(0, -state.offset), c1 = Math.min(dur, state.drive.duration - state.offset);
+  const c0 = Math.max(0, videoTime(state, 0)), c1 = Math.min(dur, videoTime(state, state.drive.duration));
   const [r0, r1] = state.range;
   g.fillStyle = "rgba(255,209,102,0.10)"; g.fillRect(X(r0), 4, X(r1) - X(r0), h - 8);
   g.fillStyle = "#ffd166"; g.fillRect(X(r0) - 1, 4, 2, h - 8); g.fillRect(X(r1) - 1, 4, 2, h - 8);
@@ -417,7 +420,7 @@ function drawScrub() {
   if (c1 > c0) { g.fillStyle = "#3d7fe0"; g.fillRect(X(c0), h / 2 - 3, X(c1) - X(c0), 6); }
   // Lap starts, as ticks.
   g.fillStyle = "rgba(255,255,255,0.5)";
-  for (const lap of state.prep.laps) { const t = lap.start - state.offset; if (t > 0 && t < dur) g.fillRect(X(t) - 0.5, h / 2 - 8, 1, 16); }
+  for (const lap of state.prep.laps) { const t = videoTime(state, lap.start); if (t > 0 && t < dur) g.fillRect(X(t) - 0.5, h / 2 - 8, 1, 16); }
   const px = X(video.currentTime);
   g.fillStyle = "#fff"; g.beginPath(); g.arc(px, h / 2, 6, 0, Math.PI * 2); g.fill();
 }
@@ -510,7 +513,7 @@ $("#range-start").addEventListener("change", readRange);
 $("#range-end").addEventListener("change", readRange);
 $("#range-drive").addEventListener("click", () => {
   const dur = state.video.duration;
-  const a = Math.max(0, -state.offset), b = Math.min(dur, state.drive.duration - state.offset);
+  const a = Math.max(0, videoTime(state, 0)), b = Math.min(dur, videoTime(state, state.drive.duration));
   if (b > a) state.range = [a, b];
   updateRangeInputs();
 });
@@ -548,9 +551,9 @@ $("#export").addEventListener("click", async () => {
   const [t0, t1] = state.range;
   const layout = structuredClone(state.layout);
   const ctx = { drive: state.drive, prep: state.prep, layout };
-  const offset = state.offset;
+  const sync = { offset: state.offset, rate: state.rate };
   try {
-    const blob = await exportVideo(v.mp4, t0, t1, (g, W, H, t) => drawOverlay(g, W, H, t + offset, ctx), {
+    const blob = await exportVideo(v.mp4, t0, t1, (g, W, H, t) => drawOverlay(g, W, H, driveTime(sync, t), ctx), {
       maxHeight: +$("#out-size").value || 0,
       quality: +$("#out-quality").value,
       handle, signal: ctrl.signal,

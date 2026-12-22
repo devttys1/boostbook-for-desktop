@@ -3,10 +3,14 @@
 Write path (observed in SHM.exe): erase ``31 01 A0 80``, one ``31 01 A0 81 <record>``
 per record, then ECU reset ``11 01``. All requests go to diagnostic address 0x63.
 
-Read path (experimental, not yet tested on a car): ``31 01 F0 20 00`` makes an NBT Evo export its
-history to a file and answer with the file's name (found in the NBT Evo HMI code,
-docs/research/nbtevo-service-history.md); the file is then asked for with an ISO 14229-1 file read
-(``38`` mode 0x04, ``36`` blocks, ``37``). See ``HeadUnit.read_history``.
+Read path over diagnostics (experimental; tried on an NBT Evo on 8 Dec 2026 and it doesn't work there):
+``31 01 F0 20 00`` makes an NBT Evo export its history to a file and answer with the file's name (found in the
+NBT Evo HMI code, docs/research/nbtevo-service-history.md); the file is then asked for with an ISO 14229-1 file
+read (``38`` mode 0x04, ``36`` blocks, ``37``). See ``HeadUnit.read_history``. On the car, F020 gives an external
+tester no file name, ``31 03 F0 20`` is refused and ``38`` isn't supported, so this read finds nothing there.
+
+The history the head unit keeps is exactly the write layout (``records.py``), one record after another, the
+newest first as written; ``parse_history_file`` reads it.
 
 ``probe_*`` methods are older read-only experiments.
 """
@@ -113,11 +117,24 @@ def transfer_exit_request() -> bytes:
     return bytes([0x37])
 
 
+# the extended diagnostic session, tried when the export gives no name and its results are
+# refused; 10 01 back to the default session always ends it; 3E 80 (TesterPresent, no answer asked for) keeps it open
+# between the read's steps. Never 10 02 (programming), 10 41 / 10 42, 11 or 2E.
+EXTENDED_SESSION_REQUEST = bytes([0x10, 0x03])
+DEFAULT_SESSION_REQUEST = bytes([0x10, 0x01])
+KEEP_ALIVE_REQUEST = bytes([0x3E, 0x80])
+# How long 3E 80 is waited for (it asks for no answer; a refusal would come within this).
+KEEP_ALIVE_WAIT = 0.3
+
+
 def read_request_allowed(request: bytes) -> bool:
-    """The only requests the read may send: the F020 export, a ReadFile (mode 0x04 only), TransferData asks
-    with a counter and nothing else, and RequestTransferExit. No SecurityAccess, no other 38 mode, no A080/A081, no
-    session change, no write."""
+    """The only requests the read may send: the F020 export and its results, a ReadFile (mode 0x04 only),
+    TransferData asks with a counter and nothing else, and RequestTransferExit; and the extended session, back
+    to the default one, and TesterPresent with no answer. No SecurityAccess, no other 38 mode, no A080/A081, no other
+    session, no reset, no write."""
     if request == history_export_request() or request == routine_results_request() or request == transfer_exit_request():
+        return True
+    if request in (EXTENDED_SESSION_REQUEST, DEFAULT_SESSION_REQUEST, KEEP_ALIVE_REQUEST):
         return True
     if len(request) == 2 and request[0] == 0x36:
         return True
@@ -248,11 +265,38 @@ def nrc_text(e: NegativeResponse) -> str:
     return f"7F {e.sid:02X} {e.nrc:02X} {NRC_NAMES.get(e.nrc, 'unknown')}"
 
 
+def no_name_text(refused_now: str | None = None, refused_before: str | None = None, extended: str = "") -> str:
+    """what the head unit did when the export came with no file name, plainly. An F48's NBT Evo:
+    ``71 01 F0 20`` with nothing after it, and ``31 03 F0 20`` refused with ``7F 31 31 requestOutOfRange``."""
+    start = "The head unit accepted the export (71 01 F0 20) but sent no file name with it"
+    if refused_now:
+        did = f", and turned down the request for the export's results (31 03 F0 20: {refused_now}). It won't be asked for them again."
+    elif refused_before:
+        did = f". It turned down the export's results before (31 03 F0 20: {refused_before}), so they weren't asked for again."
+    else:
+        did = ", nor in the export's results (31 03 F0 20)."
+    return (f"{start}{did}{' ' + extended if extended else ''} It gives the file's name only to iDrive itself, so the app "
+            "can't fetch the history yet. What was asked and what came back are saved.")
+
+
+def extended_text(refused_now: str | None = None, refused_before: str | None = None, failed: str | None = None,
+                  tried: bool = False) -> str:
+    """what the extended session (10 03) came to, for ``no_name_text``. Empty: not tried. As the iOS app's."""
+    if refused_now:
+        return f"The extended diagnostic session didn't help either ({refused_now}); it won't be tried again for this car."
+    if refused_before:
+        return f"It turned down the extended diagnostic session before ({refused_before}), so that wasn't tried again."
+    if failed:
+        return f"The extended diagnostic session got no answer ({failed}); it will be tried again next time."
+    return "In the extended diagnostic session (10 03) it gave no file name either." if tried else ""
+
+
 @dataclass
 class HistoryRead:
     """What a read got. ``stage``: ``export_refused`` (F020 refused or failed), ``no_file_name`` (it answered
     with no name in it), ``file_refused`` (the head unit made the file and 38 was refused), ``file_failed`` (the
-    transfer broke off), ``not_records`` (bytes came, not in the record layout) or ``read``."""
+    transfer broke off), ``not_records`` (bytes came, not in the record layout), another reader's own failure, or
+    ``read``."""
 
     steps: list[StepResult]
     stage: str
@@ -260,6 +304,20 @@ class HistoryRead:
     export_answer: bytes = b""
     # The answer to 31 03 F0 20 (RequestRoutineResults), if it was asked.
     results_answer: bytes = b""
+    # the head unit's refusal of 31 03 F0 20 this time ("7F 31 31 requestOutOfRange"), to be
+    # kept so it isn't asked again; and the earlier refusal it wasn't asked for, when it wasn't.
+    results_refused: str | None = None
+    results_skipped: str | None = None
+    # the extended session's answer (10 03), and in it the export's and its results'; what
+    # it refused this time (kept, so it isn't tried again), what it refused before (not tried), what got no answer
+    # (tried again next time); and the answer to 10 01 back to the default session, or why none came ("": not sent).
+    extended_answer: bytes = b""
+    extended_export_answer: bytes = b""
+    extended_results_answer: bytes = b""
+    extended_refused: str | None = None
+    extended_skipped: str | None = None
+    extended_failed: str | None = None
+    session_end: str = ""
     filename: str | None = None
     filename_how: str = ""
     file_size: int | None = None
@@ -274,6 +332,15 @@ class HistoryRead:
             "steps": [s.to_dict() for s in self.steps],
             "export_answer": self.export_answer.hex(" "),
             "results_answer": self.results_answer.hex(" "),
+            "results_refused": self.results_refused,
+            "results_skipped": self.results_skipped,
+            "extended_answer": self.extended_answer.hex(" "),
+            "extended_export_answer": self.extended_export_answer.hex(" "),
+            "extended_results_answer": self.extended_results_answer.hex(" "),
+            "extended_refused": self.extended_refused,
+            "extended_skipped": self.extended_skipped,
+            "extended_failed": self.extended_failed,
+            "session_end": self.session_end,
             "filename": self.filename,
             "filename_how": self.filename_how,
             "file_size": self.file_size,
@@ -282,6 +349,21 @@ class HistoryRead:
             "layout_problem": self.layout_problem,
             "hex_dump": hex_dump(self.data) if self.data and self.records is None else "",
         }
+
+    def extended_line(self) -> str:
+        """the extended session, for the saved log."""
+        if self.extended_skipped:
+            return f"(not tried: refused before, {self.extended_skipped})"
+        if not self.extended_answer:
+            return self.extended_refused or self.extended_failed or "(not tried)"
+        parts = [self.extended_answer.hex(" ")]
+        if self.extended_export_answer:
+            parts.append(f"export {self.extended_export_answer.hex(' ')}")
+        if self.extended_results_answer:
+            parts.append(f"results {self.extended_results_answer.hex(' ')}")
+        if self.extended_refused or self.extended_failed:
+            parts.append(self.extended_refused or self.extended_failed)
+        return "; ".join(parts)
 
 
 @dataclass
@@ -361,12 +443,21 @@ class HeadUnit:
             time.sleep(0.2 if request[:4] == erase_request() else 0.1)
         return results
 
-    def read_history(self, on_step: Callable[[StepResult], None] | None = None) -> HistoryRead:
+    def read_history(self, on_step: Callable[[StepResult], None] | None = None,
+                     results_refused: str | None = None, extended_refused: str | None = None) -> HistoryRead:
         """Experimental, not yet tested on a car. Asks the head unit to export its history (F020), then reads
         the file it names with ISO 14229-1 ReadFile (38 04, 36 blocks, 37). Sends only what ``read_request_allowed``
-        allows: nothing written, no session change, no SecurityAccess. Every request and answer is in the steps (and
-        the client's frame log)."""
+        allows: nothing written, no reset, no SecurityAccess. Every request and answer is in the steps (and the
+        client's frame log). ``results_refused``: this head unit's earlier refusal of ``31 03 F0 20``, so it
+        isn't asked again; ``extended_refused``: what it refused in the extended session before, so that isn't tried
+        again.
+
+        when the export gives no name and its results are refused, the read tries the
+        extended diagnostic session (10 03): the export again in it, then its results; a name there is read as before.
+        3E 80 keeps the session open between steps, and 10 01 back to the default session always ends the read once
+        10 03 was sent, after a refusal, an error or a timeout too."""
         steps: list[StepResult] = []
+        session = {"extended": False}
 
         def send(label: str, request: bytes) -> bytes:
             if not read_request_allowed(request):  # a bug here must never reach the car
@@ -391,6 +482,62 @@ class HeadUnit:
                 on_step(step)
             return response
 
+        def keep_alive() -> None:
+            """3E 80 between the extended session's steps. It asks for no answer; nothing it does stops the read."""
+            if not session["extended"] or not read_request_allowed(KEEP_ALIVE_REQUEST):
+                return
+            step = StepResult("Keep the extended session open (3E 80)", KEEP_ALIVE_REQUEST.hex(" "), True)
+            try:
+                answer = self._request_no_answer(KEEP_ALIVE_REQUEST, KEEP_ALIVE_WAIT)
+                if answer is None:
+                    step.detail = "no answer, as asked"
+                else:
+                    step.response = answer.hex(" ")
+            except NegativeResponse as e:
+                step.ok, step.response, step.detail = False, f"7f {e.sid:02x} {e.nrc:02x}", nrc_text(e)
+            except (HsfzError, OSError) as e:
+                step.ok, step.detail = False, str(e)
+            steps.append(step)
+            if on_step:
+                on_step(step)
+
+        read: HistoryRead | None = None
+        try:
+            read = self._read_history(steps, send, keep_alive, session, results_refused, extended_refused)
+        finally:
+            if session["extended"]:
+                # Always back to the default session, after an error or a timeout too.
+                try:
+                    end = send("Back to the default session (10 01)", DEFAULT_SESSION_REQUEST).hex(" ")
+                    failed = False
+                except NegativeResponse as e:
+                    end, failed = nrc_text(e), True
+                except (HsfzError, OSError) as e:
+                    end, failed = str(e), True
+                if read is not None:
+                    read.session_end = end
+                    if failed:
+                        read.text += (f" The head unit didn't confirm going back to its default session (10 01: {end}); "
+                                      "it goes back by itself within seconds once nothing more is asked.")
+        return read
+
+    def _request_no_answer(self, request: bytes, wait: float) -> bytes | None:
+        """3E 80 through the client's short wait when it has one; else as any request, its timeout the "no
+        answer" asked for."""
+        no_answer = getattr(self.client, "request_no_answer", None)
+        if no_answer is not None:
+            return no_answer(self.address, request, wait)
+        try:
+            return self.client.request(self.address, request)
+        except NegativeResponse:
+            raise
+        except HsfzError as e:
+            if "timed out" in str(e) or "no answer" in str(e):
+                return None
+            raise
+
+    def _read_history(self, steps: list[StepResult], send: Callable[[str, bytes], bytes], keep_alive: Callable[[], None],
+                      session: dict, results_refused: str | None, extended_refused: str | None) -> HistoryRead:
         # 1. The export.
         try:
             answer = send("Export service history (31 01 F0 20 00)", history_export_request())
@@ -416,24 +563,84 @@ class HeadUnit:
             # The start-routine answer the car gives an external tester carries the name only on the internal
             # 0x63 -> 0xF6 channel; read-only, ask the routine for its results (31 03 F0 20) in case a head unit
             # returns the name there instead.
-            try:
-                results = send("Ask for the export's results (31 03 F0 20)", routine_results_request())
-                read.results_answer = results
-                r = parse_export_answer(results)
-                if r.name:
-                    export = r
-                    name = r.name
-                    read.filename = r.filename
-                    read.filename_how = f"31 03 F0 20: {r.how}"
-                    steps[-1].detail = f"file name: {r.filename} ({r.how})"
-            except (NegativeResponse, HsfzError, OSError):
-                pass  # the failed step is in the list; nothing else to ask
+            # an F48's NBT Evo refuses it (7F 31 31 requestOutOfRange); once refused, not again.
+            if results_refused:
+                read.results_skipped = results_refused
+            else:
+                try:
+                    results = send("Ask for the export's results (31 03 F0 20)", routine_results_request())
+                    read.results_answer = results
+                    r = parse_export_answer(results)
+                    if r.name:
+                        export = r
+                        name = r.name
+                        read.filename = r.filename
+                        read.filename_how = f"31 03 F0 20: {r.how}"
+                        steps[-1].detail = f"file name: {r.filename} ({r.how})"
+                except NegativeResponse as e:
+                    read.results_refused = nrc_text(e)  # the failed step is in the list; kept by the caller
+                except (HsfzError, OSError):
+                    pass  # no answer is not a refusal: asked again next time
+            # no name, and the results refused (now or before): the extended session, once
+            # per car until something in it is refused.
+            if not name and (read.results_refused or read.results_skipped):
+                if extended_refused:
+                    read.extended_skipped = extended_refused
+                else:
+                    session["extended"] = True
+                    try:
+                        read.extended_answer = send("Extended diagnostic session (10 03)", EXTENDED_SESSION_REQUEST)
+                        try:
+                            again = send("Export service history in the extended session (31 01 F0 20 00)",
+                                         history_export_request())
+                            read.extended_export_answer = again
+                            ext = parse_export_answer(again)
+                            steps[-1].detail = f"file name: {ext.filename} ({ext.how})" if ext.name else ext.how
+                            if ext.status is not None:
+                                steps[-1].detail += f", status 0x{ext.status:02X}"
+                            if ext.name:
+                                export, name = ext, ext.name
+                                read.filename = ext.filename
+                                read.filename_how = f"extended session: {ext.how}"
+                            else:
+                                inline = find_records(again[4:])
+                                if inline:
+                                    read.records = [(r, again[4 + off + 9]) for off, r in inline]
+                                    read.stage = "read"
+                                    read.text = (f"In the extended session the head unit answered the export with "
+                                                 f"{len(inline)} record(s) in the answer itself, no file name.")
+                                    return read
+                                keep_alive()
+                                try:
+                                    results = send("Ask for the export's results in the extended session (31 03 F0 20)",
+                                                   routine_results_request())
+                                    read.extended_results_answer = results
+                                    r = parse_export_answer(results)
+                                    if r.name:
+                                        export, name = r, r.name
+                                        read.filename = r.filename
+                                        read.filename_how = f"31 03 F0 20 in the extended session: {r.how}"
+                                        steps[-1].detail = f"file name: {r.filename} ({r.how})"
+                                except NegativeResponse as e:
+                                    read.extended_refused = f"31 03 F0 20 in it: {nrc_text(e)}"  # kept by the caller
+                                except (HsfzError, OSError) as e:
+                                    read.extended_failed = f"31 03 F0 20 in it: {e}"
+                        except NegativeResponse as e:
+                            read.extended_refused = f"31 01 F0 20 00 in it: {nrc_text(e)}"
+                        except (HsfzError, OSError) as e:
+                            read.extended_failed = f"31 01 F0 20 00 in it: {e}"
+                    except NegativeResponse as e:
+                        read.extended_refused = f"10 03: {nrc_text(e)}"
+                    except (HsfzError, OSError) as e:
+                        read.extended_failed = f"10 03: {e}"
             if not name:
-                read.text = ("The head unit made the export but sends its name only to iDrive itself; the app can't "
-                             "fetch it yet. What was asked and what came back are saved.")
+                extended = extended_text(read.extended_refused, read.extended_skipped, read.extended_failed,
+                                         bool(read.extended_answer))
+                read.text = no_name_text(read.results_refused, read.results_skipped, extended)
                 return read
 
         # 2. The file.
+        keep_alive()  # only in the extended session
         try:
             opened = send(f"Read file {export.filename} (38 04)", file_read_request(name))
         except NegativeResponse as e:

@@ -5,22 +5,30 @@ from __future__ import annotations
 import base64
 import datetime as dt
 import hashlib
+import hmac
 import ipaddress
 import json
 import os
 import re
+import secrets
 import sys
 import threading
 from contextlib import contextmanager
 from pathlib import Path
+from types import SimpleNamespace
 from urllib.parse import urlsplit
 
-from flask import Flask, jsonify, redirect, request, send_from_directory
+from flask import Flask, Response, jsonify, redirect, request, send_from_directory
 from werkzeug.exceptions import Forbidden, UnsupportedMediaType
 
-from . import __version__, hsfz, transfer, updates
+from . import __version__, hsfz, ssh_history, transfer, updates
 from .cbs import BRAKE_FLUID, DME, OIL, NotCbsOwner, check_owner, owner, read_cbs, read_dme_status, read_item, reset_cbs
 from .headunit import SESSION_PATHS, HeadUnit, HistoryRead, hex_dump, write_plan
+# A private build's add-ons (none in a published copy, where this is None): their own routes, options and page parts.
+try:
+    from . import addons
+except ImportError:  # the public copy
+    addons = None
 from .records import (
     ITEM_STATUSES,
     ITEM_TYPES,
@@ -153,6 +161,61 @@ def reads_dir() -> Path:
     return data_dir() / "Service history reads"
 
 
+def ssh_known_hosts() -> Path:
+    """The head unit's SSH host key, learned on the first read over SSH (its own file, not the user's ~/.ssh)."""
+    return data_dir() / "ssh" / "head-unit-known-hosts"
+
+
+def refusals_path() -> Path:
+    """each car's head-unit refusal of 31 03 F0 20, by VIN, so it isn't asked again; and ("<VIN> extended") what
+    it refused in the extended session, so that isn't tried again. Kept with the reads (BOOSTBOOK_READS_DIR in the
+    tests)."""
+    return reads_dir() / "head-unit-refusals.json"
+
+
+# a refusal is remembered this long, then the head unit is asked again (a software update can change its answer).
+REFUSAL_DAYS = 7
+
+
+def head_unit_refusals(now: dt.datetime | None = None) -> dict[str, str]:
+    """The refusals still in force: {key: refusal}. each is kept with the time it was seen and lapses after
+    REFUSAL_DAYS; an entry without a time (saved before) has lapsed, and so has the old shared no-VIN key "-"."""
+    now = now or dt.datetime.now(dt.timezone.utc)
+    found = {}
+    for key, value in _stored_refusals().items():
+        if not isinstance(value, dict) or key == "-" or key.startswith("- "):
+            continue
+        try:
+            seen = dt.datetime.fromisoformat(str(value["at"]))
+        except (KeyError, ValueError):
+            continue
+        if seen.tzinfo is None:
+            seen = seen.replace(tzinfo=dt.timezone.utc)
+        if dt.timedelta(0) <= now - seen < dt.timedelta(days=REFUSAL_DAYS):
+            found[key] = str(value.get("refusal", ""))
+    return found
+
+
+def _stored_refusals() -> dict:
+    try:
+        data = json.loads(refusals_path().read_text())
+    except (OSError, ValueError):
+        return {}
+    return data if isinstance(data, dict) else {}
+
+
+def remember_head_unit_refusal(vin: str, refusal: str, now: dt.datetime | None = None) -> None:
+    """only for a car with a VIN (cars without one would share an entry), with the time, so it lapses."""
+    if not vin or vin == "-" or vin.startswith("- "):
+        return
+    now = now or dt.datetime.now(dt.timezone.utc)
+    all_ = {k: v for k, v in _stored_refusals().items() if isinstance(v, dict)}  # lapsed old-format entries go
+    all_[vin] = {"refusal": refusal, "at": now.isoformat(timespec="seconds")}
+    path = refusals_path()
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(all_, indent=1, sort_keys=True))
+
+
 def save_read(read: HistoryRead, frames: list[tuple[str, str]], vin: str = "") -> dict:
     """a read, kept whatever came of it: a text log (every request and answer in hex, the file name, the byte
     count, the outcome) and, when file bytes came, the bytes as they came. Returns the paths saved."""
@@ -169,7 +232,9 @@ def save_read(read: HistoryRead, frames: list[tuple[str, str]], vin: str = "") -
         f"Time: {now.astimezone().isoformat(timespec='seconds')}",
         f"Outcome ({read.stage}): {read.text}",
         f"Export answer: {read.export_answer.hex(' ') or '(none)'}",
-        f"Routine results (31 03 F0 20): {read.results_answer.hex(' ') or '(not asked)'}",
+        f"Routine results (31 03 F0 20): {read.results_answer.hex(' ') or read.results_refused or ('(not asked: refused before, ' + read.results_skipped + ')' if read.results_skipped else '(not asked)')}",
+        f"Extended session (10 03): {read.extended_line()}",
+        f"Back to the default session (10 01): {read.session_end or '(not needed)'}",
         f"File name: {read.filename or '(none)'} ({read.filename_how or 'no answer'})",
         f"File size given: {read.file_size if read.file_size is not None else '(not given)'}",
         f"Bytes received: {len(read.data) if read.data is not None else '(no file read)'}",
@@ -197,8 +262,8 @@ def save_read(read: HistoryRead, frames: list[tuple[str, str]], vin: str = "") -
 
 def save_backup(records: list[ServiceRecord], vin: str = "") -> Path:
     """The records about to be written, as the page's JSON export (Import JSON reads it back). The head
-    unit's own history can't be read, so this is the copy there is: if a write stops after the erase,
-    these are what to write again."""
+    unit's own history isn't read first (the diagnostic read is experimental and an NBT Evo doesn't answer
+    it), so this is the copy there is: if a write stops after the erase, these are what to write again."""
     folder = backup_dir()
     folder.mkdir(parents=True, exist_ok=True)
     now = dt.datetime.now()
@@ -209,6 +274,30 @@ def save_backup(records: list[ServiceRecord], vin: str = "") -> Path:
     path = folder / f"{vin + ' ' if vin else ''}before erase {now:%Y-%m-%d %H.%M.%S}.json"
     path.write_text(json.dumps(data, indent=2), encoding="utf-8")
     return path
+
+
+def save_history_backup(read: HistoryRead, vin: str = "") -> dict:
+    """The head unit's own history, saved before it is replaced over SSH: the read's log and raw bytes (save_read) and,
+    beside them, the records as a .json that Import JSON reads. Read back from the disk and compared with the head
+    unit's bytes; ssh_history.SshError if they wouldn't come back exactly, so a write never relies on a bad copy."""
+    paths = save_read(read, [], vin)
+    now = dt.datetime.now()
+    data = {"format": "stampbook-history", "version": 1, "saved": now.astimezone().isoformat(timespec="seconds"),
+            "records": [r.to_dict() for r, _ in read.records or []]}
+    if vin:
+        data["vin"] = vin
+    path = Path(paths["log"]).with_suffix(".json")
+    path.write_text(json.dumps(data, indent=2), encoding="utf-8")
+    again = [ServiceRecord.from_dict(r) for r in json.loads(path.read_text(encoding="utf-8"))["records"]]
+    try:
+        same = b"".join(r.encode() for r in again) == read.data and Path(paths["file"]).read_bytes() == read.data
+    except (RecordError, ValueError):
+        same = False
+    if not same:
+        raise ssh_history.SshError("Nothing was written: the head unit's history has details a backup couldn't put back "
+                                   f"exactly. What was read is saved: {', '.join(paths.values())}")
+    paths["json"] = str(path)
+    return paths
 
 
 # the pages that open other people's drive files (Drive Replay, Video Overlay) are "viewer" pages.
@@ -239,13 +328,22 @@ def content_security_policy(viewer: bool, hashes: list[str]) -> str:
     return f"{common}; img-src 'self' data: blob:; connect-src 'self'; form-action 'none'"
 
 
+# the per-start secret every /api/ request must carry. The page gets it in this tag (index() fills it in).
+TOKEN_HEADER = "X-Boostbook-Token"
+TOKEN_META = '<meta name="boostbook-token" content="">'
+
+
 def create_app(default_host: str = "", default_port: int = hsfz.DIAG_PORT, simulated: bool = False,
-               main_port: int | None = None, viewer_port: int | None = None) -> Flask:
+               main_port: int | None = None, viewer_port: int | None = None, options: dict | None = None,
+               api_token: str | None = None) -> Flask:
     """The app. With `viewer_port`, the same app also serves the viewer pages on that second port (a second
     origin): there they can't call the car API, and on the main port they redirect there. Without it
-    (the tests), one port serves everything."""
+    (the tests), one port serves everything. `api_token`: the secret the API asks for, new each start
+    when not given; it's app.config["API_TOKEN"]."""
     app = Flask(__name__, static_folder=None)
     car = app.config["CAR_GUARD"] = CarGuard()
+    token = app.config["API_TOKEN"] = api_token or secrets.token_urlsafe(32)
+    addon = None  # registered at the end, once the helpers it uses exist
     if viewer_port and not main_port:
         raise ValueError("a viewer port needs the main port")
     hashes = inline_script_hashes()
@@ -303,6 +401,14 @@ def create_app(default_host: str = "", default_port: int = hsfz.DIAG_PORT, simul
             return other_origin(viewer_port)
         return None
 
+    @app.before_request
+    def api_token_check():
+        # the Origin/Host checks stop other sites, but a program on this computer sends no Origin. Every API
+        # request carries the secret the page was served with, so only the tool's own page can reach the car.
+        if request.path.startswith("/api/") and not hmac.compare_digest(
+                request.headers.get(TOKEN_HEADER, "").encode(), token.encode()):
+            raise Forbidden("this page is out of date: reload it")
+
     @app.errorhandler(Forbidden)
     @app.errorhandler(UnsupportedMediaType)
     def refused(e):
@@ -349,7 +455,14 @@ def create_app(default_host: str = "", default_port: int = hsfz.DIAG_PORT, simul
 
     @app.get("/")
     def index():
-        return send_from_directory(STATIC, "index.html")
+        # the page carries this start's API secret; never cached, so a restarted tool's page has the new one.
+        html = (STATIC / "index.html").read_text(encoding="utf-8")
+        if TOKEN_META not in html:
+            raise RuntimeError("index.html lost its boostbook-token tag")
+        page = Response(html.replace(TOKEN_META, f'<meta name="boostbook-token" content="{token}">', 1),
+                        mimetype="text/html")
+        page.headers["Cache-Control"] = "no-store"
+        return page
 
     @app.get("/replay")
     def replay():
@@ -376,6 +489,7 @@ def create_app(default_host: str = "", default_port: int = hsfz.DIAG_PORT, simul
             simulated=simulated,
             default_host=default_host,
             default_port=default_port,
+            page_scripts=["/static/ssh-history.js"] + (addon.page_scripts if addon else []),
         )
 
     @app.get("/api/update")
@@ -427,12 +541,18 @@ def create_app(default_host: str = "", default_port: int = hsfz.DIAG_PORT, simul
         vin = "".join(ch for ch in str(body.get("vin") or "").upper() if ch.isalnum())[:17]
         client = connection(body)
         with car.hold("writing the service history", wait=3):
+            head_unit_backup = None
+            if addon and erase:
+                # An add-on's own copy of the head unit's history first; a refusal stops the write before anything is sent.
+                stop, head_unit_backup = addon.before_erase(body, vin)
+                if stop is not None:
+                    return stop
             # Saved once the car is ours, so a busy refusal leaves no stray copy behind.
             backup = str(save_backup(records, vin)) if erase else None
             with client:
                 results = HeadUnit(client).write_history(records, erase=erase, reset=reset)
         return jsonify(results=[r.to_dict() for r in results], frames=client.log, backup=backup,
-                       outcome=HeadUnit.outcome(records, erase, results))
+                       head_unit_backup=head_unit_backup, outcome=HeadUnit.outcome(records, erase, results))
 
     @app.post("/api/read")
     def read_history():
@@ -441,11 +561,110 @@ def create_app(default_host: str = "", default_port: int = hsfz.DIAG_PORT, simul
         body = json_body()
         vin = "".join(ch for ch in str(body.get("vin") or "").upper() if ch.isalnum())[:17]
         client = connection(body)
+        # a head unit that refused the export's results (31 03 F0 20) isn't asked for them again; for
+        # REFUSAL_DAYS, and only a car with a VIN (without one, every car would share the answer).
+        refusals = head_unit_refusals() if vin else {}
+        refused = refusals.get(vin)
+        # nor is the extended session tried again once something in it was refused.
+        refused_extended = refusals.get(f"{vin} extended")
         with car.hold("reading the service history", wait=3):
             with client:
-                read = HeadUnit(client).read_history()
+                read = HeadUnit(client).read_history(results_refused=refused, extended_refused=refused_extended)
+        if vin and read.results_refused:
+            remember_head_unit_refusal(vin, read.results_refused)
+        if vin and read.extended_refused:
+            remember_head_unit_refusal(f"{vin} extended", read.extended_refused)
         saved = save_read(read, client.log, vin)
         return jsonify(read=read.to_dict(), frames=client.log, saved=saved)
+
+    @app.errorhandler(ssh_history.SshError)
+    def ssh_failed(e):
+        if isinstance(e, ssh_history.HostKeyChanged):
+            return jsonify(error=str(e), new_head_unit={"host": e.host, "fingerprint": e.fingerprint}), 409
+        return jsonify(error=str(e)), 400
+
+    def _ssh_from(body: dict) -> tuple[str, str]:
+        return str(body.get("ssh_host") or "").strip(), str(body.get("ssh_password") or "")
+
+    def _vin_from(body: dict) -> str:
+        return "".join(ch for ch in str(body.get("vin") or "").upper() if ch.isalnum())[:17]
+
+    @app.post("/api/ssh/read")
+    def ssh_read_history():
+        """Read the head unit's service history file over SSH, after its developer shell has been enabled with the
+        Bavarian SSH Client. Read-only; the SSH address and password are the user's own and nothing is built in."""
+        body = json_body()
+        host, password = _ssh_from(body)
+        with car.hold("reading the service history over SSH", wait=3):
+            read = ssh_history.read_history(host, password, known_hosts=ssh_known_hosts())
+        saved = save_read(read, [], _vin_from(body))
+        return jsonify(read=read.to_dict(), saved=saved)
+
+    @app.post("/api/ssh/trust")
+    def ssh_trust():
+        """The user's yes to another head unit at an address where one is already known."""
+        body = json_body()
+        with car.hold("checking the head unit", wait=3):
+            ssh_history.trust_head_unit(_ssh_from(body)[0], str(body.get("fingerprint") or ""), ssh_known_hosts())
+        return jsonify(ok=True)
+
+    def _ssh_plan(before: HistoryRead, records: list[ServiceRecord]) -> dict:
+        """What a write would replace with what, for the erase panel. The two digests come back with the write, which
+        is refused if either side has changed since."""
+        new = [r.encode() for r in records]
+        lost = 0
+        for r, _ in before.records or []:
+            if r.encode() in new:
+                new.remove(r.encode())
+            else:
+                lost += 1
+        return {"on_car": len(before.records or []), "to_write": len(records), "not_in_list": lost,
+                "empty": before.stage == "empty", "seen": ssh_history.digest(before.data or b""),
+                "replacement": ssh_history.digest(ssh_history.encode_history(records))}
+
+    def _ssh_records(body: dict) -> list[ServiceRecord]:
+        records = records_from_body(body)
+        if not records:
+            raise RecordError("nothing to write")
+        return records
+
+    @app.post("/api/ssh/write/check")
+    def ssh_write_check():
+        """What the page's erase panel shows: the records on the head unit now and those about to be written. Read-only."""
+        body = json_body()
+        host, password = _ssh_from(body)
+        records = _ssh_records(body)
+        with car.hold("reading the service history over SSH", wait=3):
+            before = ssh_history.before_write(host, password, known_hosts=ssh_known_hosts())
+        return jsonify(plan=_ssh_plan(before, records), before=before.to_dict())
+
+    @app.post("/api/ssh/write")
+    def ssh_write_history():
+        """Replace the head unit's service history over SSH. Only what the erase panel showed is replaced, by only what
+        it showed; an empty file only with the user's yes to that; the history is saved on this computer first."""
+        body = json_body()
+        host, password = _ssh_from(body)
+        records = _ssh_records(body)
+        if not body.get("seen") or not body.get("replacement"):
+            return jsonify(error="Nothing was written: check what would be erased first."), 409
+        with car.hold("writing the service history over SSH", wait=3):
+            before = ssh_history.before_write(host, password, known_hosts=ssh_known_hosts())
+            plan = _ssh_plan(before, records)
+            if (plan["seen"], plan["replacement"]) != (body["seen"], body["replacement"]):
+                return jsonify(error="Nothing was written: the list or the head unit's history has changed since you "
+                                     "were asked. Start the write again."), 409
+            if plan["empty"] and body.get("allow_empty") is not True:
+                return jsonify(error="Nothing was written: the history file on the head unit is empty, and you haven't "
+                                     "agreed to write to an empty file."), 409
+            backup = save_history_backup(before, _vin_from(body))
+            try:
+                data, steps = ssh_history.write_history(host, password, records, before.data or b"",
+                                                        known_hosts=ssh_known_hosts())
+            except (ssh_history.SshError, OSError) as e:
+                return jsonify(error=f"{e} The history as it was before the write is saved on this computer: "
+                                     f"{backup['json']} (Import JSON reads it back), and as raw bytes: {backup['file']}",
+                               backup=backup), 502
+        return jsonify(ok=True, steps=[s.to_dict() for s in steps], backup=backup, bytes=len(data), written=len(records))
 
     def hex_or_none(data: bytes | None) -> str | None:
         return data.hex(" ") if data is not None else None
@@ -633,4 +852,7 @@ def create_app(default_host: str = "", default_port: int = hsfz.DIAG_PORT, simul
         body = json_body()
         return dump_tst(records_from_body(body), bool(body.get("erase"))), 200, {"Content-Type": "text/plain"}
 
+    if addons is not None:
+        addon = addons.register(app, SimpleNamespace(car=car, connection=connection, json_body=json_body, save_read=save_read),
+                                options or {})
     return app

@@ -4,6 +4,7 @@ import argparse
 import ipaddress
 import json
 import logging
+import re
 import socket
 import threading
 import urllib.request
@@ -13,13 +14,17 @@ from werkzeug.serving import make_server
 
 from . import __version__, simulator
 from .hsfz import DIAG_PORT
-from .web import create_app
+from .web import TOKEN_HEADER, addons, create_app
 
 
 def already_running(url: str) -> bool:
     """True when this app (not some other program) answers at `url`."""
     try:
-        with urllib.request.urlopen(url + "api/meta", timeout=1) as res:
+        # the API asks for the secret its page carries, so the page comes first.
+        with urllib.request.urlopen(url, timeout=1) as res:
+            found = re.search(r'<meta name="boostbook-token" content="([^"]*)">', res.read(200_000).decode("utf-8", "replace"))
+        req = urllib.request.Request(url + "api/meta", headers={TOKEN_HEADER: found.group(1) if found else ""})
+        with urllib.request.urlopen(req, timeout=1) as res:
             return "item_types" in json.load(res)
     except (OSError, ValueError):
         return False
@@ -71,6 +76,8 @@ def main() -> None:
     parser.add_argument("--simulate", action="store_true", help="talk to a built-in fake car instead of a real one")
     parser.add_argument("--no-browser", action="store_true", help="do not open a browser window")
     parser.add_argument("--exit-with-parent", action="store_true", help=argparse.SUPPRESS)  # the Mac app's launcher
+    if addons is not None:  # a private build's own options (none in a published copy)
+        addons.add_arguments(parser)
     args = parser.parse_args()
     if not loopback(args.bind) and not args.allow_network:
         # --bind 0.0.0.0 used to let any device on the network write to the car, unannounced.
@@ -107,7 +114,8 @@ def main() -> None:
         raise SystemExit(f"Ports {main_port + 100} to {main_port + 109} are all in use (Drive Replay and Video Overlay use one). "
                          "Close another program, or start with --port.")
 
-    app = create_app(default_host=host, default_port=port, simulated=args.simulate, main_port=main_port, viewer_port=viewer_port)
+    app = create_app(default_host=host, default_port=port, simulated=args.simulate, main_port=main_port, viewer_port=viewer_port,
+                     options=vars(args))
     web = make_server(args.bind, main_port, app, threaded=True)
     viewers = make_server(args.bind, viewer_port, app, threaded=True)
     threading.Thread(target=viewers.serve_forever, daemon=True).start()

@@ -11,8 +11,8 @@ import { blrToLog, readBlr, crc16, navPvt, obdValue, eventNote, jsonNumber, look
 import { readLog, parseLog, processLog, CHANNEL_RENAMES } from "../../bmw_service_manager/static/replay/drivelog.js";
 
 const root = (p) => fileURLToPath(new URL(`../../${p}`, import.meta.url));
-const NAME = "LOG_00001_20260101-0000.BLR";
-const FIXTURE = root(`ios-app/tools/tests/fixtures/${NAME}`), REFERENCE = root("ios-app/tools/tests/fixtures/LOG_00001_20260101-0000.bblog");
+const NAME = "LOG_00042_20261111-0805.BLR";
+const FIXTURE = root(`ios-app/tools/tests/fixtures/${NAME}`), REFERENCE = root("ios-app/tools/tests/fixtures/LOG_00042_20261111-0805.bblog");
 const skip = missing(FIXTURE, REFERENCE);
 const fixture = fixtureBytes(FIXTURE);
 const reference = fixtureText(REFERENCE);
@@ -115,7 +115,7 @@ test("UBX-NAV-PVT, OBD formulas, events, numbers", () => {
   assert.equal(eventNote(99, 0), "Logger event 99");
   assert.equal(jsonNumber(-0.0001, 3), "0");
   assert.equal(jsonNumber(149.5501300, 7), "149.55013");
-  assert.equal(startInName(NAME).toISOString(), "2026-01-01T00:00:00.000Z");
+  assert.equal(startInName(NAME).toISOString(), "2026-11-11T08:05:00.000Z");
   assert.equal(startInName("LOG_00042_NOTIME.BLR"), null);
 });
 
@@ -137,7 +137,7 @@ test("GPS assistance: one note a burst, at its start, with its final count", () 
   const bursts = assistBursts(s.records, (r) => Number(r.tUs - s.records[0].tUs) / 1e6);
   assert.equal(bursts.first.size, 3);
   assert.equal(bursts.merged.size, 12);
-  const notes = notesOf(blrToLog(bytes, "LOG_00002_20260101-0000.BLR").text).filter((n) => n.note.startsWith("GPS assistance"));
+  const notes = notesOf(blrToLog(bytes, "LOG_00001_20261123-2322.BLR").text).filter((n) => n.note.startsWith("GPS assistance"));
   assert.deepEqual(notes, [
     { t: 62.683, note: "GPS assistance from the phone: 36 frames taken" },
     { t: 70, note: "GPS assistance from the phone: 40 frames taken" },
@@ -145,10 +145,10 @@ test("GPS assistance: one note a burst, at its start, with its final count", () 
   ]);
 });
 
-test("a real session (ble-can-logger's fixture, STM32 0.1.27): the M10's fixes at 20 Hz, one assistance note", { skip: missing(root("ios-app/tools/tests/fixtures/session-a.BLR")) }, () => {
+test("a real session (a private fixture): the M10's fixes at 20 Hz, one assistance note", { skip: missing(root("ios-app/tools/tests/fixtures/private-0730d442.BLR")) }, () => {
   // The iOS app's import of the same file (BlrTests.swift, blrGnssTests): of its 67 fixes, 52 in the drive (
   // those rougher than 10 m left out, as gpsdrop stretches and a note), the same notes.
-  const real = fixtureBytes(root("ios-app/tools/tests/fixtures/session-a.BLR"));
+  const real = fixtureBytes(root("ios-app/tools/tests/fixtures/private-0730d442.BLR"));
   const rows = blrToLog(real, "LOG_00006_20261122-0505.BLR").text.trim().split("\n").map((l) => JSON.parse(l));
   assert.equal(rows.filter((r) => r.gps).length, 52);
   assert.equal(rows.filter((r) => r.gpsdrop).reduce((n, r) => n + r.gpsdrop.n, 0), 15);
